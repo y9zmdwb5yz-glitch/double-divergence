@@ -1,206 +1,96 @@
-# PalomarTemplate
+# Numerical methods for elliptic equations in double-divergence form
 
-[![CI](https://github.com/PalomarRegistry/PalomarTemplate/actions/workflows/ci.yml/badge.svg)](https://github.com/PalomarRegistry/PalomarTemplate/actions/workflows/ci.yml)
+A Lean 4 / Mathlib formalization of Theorems 1–3 of E. A. Pimentel, *Numerical
+methods for elliptic equations in double-divergence form*, for the Dirichlet
+problem
 
-A best-practice starting point for a
-[Palomar](https://palomar-registry.org/) submission. Use this as a
-GitHub template, replace the toy theorem and all `TEMPLATE` metadata, and keep
-the separation between the human-auditable statement and the proof.
+    ∂²_{x_i x_j}(a_{ij}(x) u(x)) = f  in Ω,    u = g  on ∂Ω,
 
-## Repository map
+with Hölder-continuous coefficients.
 
-- `Challenge.lean` is the small statement surface a reader audits.
-- `Solution.lean` connects the same declaration to the completed proof.
-- `PalomarTemplate/` contains the full proof development.
-- `comparator.json` tells `lake comparator` which declarations must match.
-- `formalization.yaml` records the public result description, provenance,
-  authorship, automation, fidelity, and review information.
-- `LICENSE` contains the Apache License 2.0 terms declared by
-  `project.license`.
-- `docbuild/` is the recommended nested doc-gen4 project.
-- `scripts/verify-comparator.sh` runs the `lake comparator` that ships in
-  this project's own toolchain over the checked-in `comparator.json`,
-  registering the toolchain's bundled independent kernels (NanoDa and con-ron)
-  exactly as Palomar does; the optional `enable_nanoda` field is ignored, and
-  `external_kernels` is not a submitter field.
+## Layout
 
-The root uses `lakefile.toml`, a supported Lean toolchain (Palomar requires
-`leanprover/lean4:v4.35.0-rc2` or later, which is where `lake comparator`
-appears), and committed Lake manifests. Everything that judges a submission
-comes from `lean-toolchain`; there is no separate verifier pin to keep in step
-with it. GitHub Actions builds the Lean project with `lean-action`, generates
-API documentation with doc-gen4, and independently checks the advertised
-statement with `lake comparator`. Actions are pinned to immutable commits.
+- `Challenge.lean`: the statements, with every definition they use, and one
+  `sorry` per theorem. It imports only Mathlib. Read this file to see what is
+  claimed.
+- `Solution.lean`: the same statements, proved from the library.
+- `DoubleDiv/`: the proof development.
+- `comparator.json`: the configuration for `lake comparator`.
+- `formalization.yaml`: metadata, scope and known divergences from the paper.
 
-## Start a real project
+## Results (namespace `DoubleDiv.Main`)
 
-1. Click **Use this template** on GitHub and clone the new repository.
-2. Rename `PalomarTemplate` in the Lake package, module directory, namespace,
-   Comparator declaration, and metadata.
-3. Replace the example library, `Challenge.lean`, and `Solution.lean`.
-   Keep `Challenge.lean` as the small statement-only surface, with one `sorry`
-   for each advertised declaration; put the proofs in `Solution.lean`, where
-   Comparator checks them against those statements. The proof-status counts in
-   `formalization.yaml` exclude the deliberate Challenge `sorry`s.
-4. Replace every `TEMPLATE` value in `formalization.yaml`. Values that might
-   otherwise look like plausible defaults—including repository role,
-   classifications, proof counts, automation method, and review status—are
-   deliberately invalid until you choose them. Replace a placeholder list with
-   an empty list only where its adjacent comment permits that; lists described
-   as required must remain nonempty.
-   Write `project.description` as the concise public registry abstract for the
-   formalization as a whole. It should let a mathematical reader identify the
-   subject and principal result families; it is not an inventory of Comparator
-   declarations, and the README and Challenge documentation can carry the
-   fuller account. `status.main_results` is optional: add it only when a short
-   curated project-level list is useful, not to mirror Comparator declarations.
-   The `sources` list must remain nonempty. Every source relationship must be
-   exactly `formalizes`, `adapts`, `independently-proves`, `background`, or
-   `other`. Choose one result origin: for a result first presented by the
-   formalization, include a descriptive source with `type: original-proof` and
-   `relationship: other`; every additional source must use `background` or
-   `other`. Otherwise, omit `type: original-proof`, and give at least one cited
-   mathematical source a `formalizes`, `adapts`, or `independently-proves`
-   relationship. A new proof of a known published result is source-based and
-   uses `independently-proves`, not `original-proof`.
+| Lean name | Paper |
+| --- | --- |
+| `theorem1_grid` | Theorem 1, first part: `‖u_h^ε − R_h u^ε‖_∞ ≤ C(ε) h` |
+| `scheme_wellposed` | Theorem 1, first part: unique solvability of the regularised scheme (unconditional) |
+| `theorem1_limit` | Theorem 1, second part; Theorem 2, estimate (6); Proposition 7 |
+| `adjoint_wellposed` | Lemma 4: unique solvability of the adjoint scheme (unconditional) |
+| `theorem3_rate` | Theorem 3, estimate (7): rate `h^α` for `f ∈ L¹(Ω)` |
+| `theorem3` | Theorem 3: convergence against continuous test functions |
+| `theorem3_weak` | Theorem 3: weak convergence in `L^{d/(d-1)}(Ω)` under discrete ABP |
 
-   Every source needs a title and relationship. Its `type`, authors,
-   contributors, identifier, location, licence, and endorsement may be removed
-   when genuinely inapplicable. Use authors only for bibliographic authorship;
-   use contributors with a name and free-form role for credits such as editors
-   and problem proposers. A retained type is a concise free-text description
-   such as `article`, `paper`, `book`, `formalization`, `web post`,
-   `folklore`, or `conversation`. The exact value `original-proof` is
-   reserved for the result-origin declaration above. Set
-   `repository.role` to `substantive-development` and omit
-   `substantive_formalization`, or set it to `thin-wrapper` and provide the
-   underlying `owner/repository` or `https://github.com/owner/repository` URL
-   plus its full 40-character lowercase commit SHA. Remove
-   `related_formalizations` or set it to `[]` when none are known.
-   Keep the repository's Apache-2.0 `LICENSE` file and the matching
-   `project.license: "Apache-2.0"` metadata. This starter template supports
-   only that root licence. If the project deliberately uses another root
-   licence permitted by Palomar policy, use another starting point or own and
-   maintain the project's licence-validation CI contract. Cited sources and
-   dependencies retain their own licences.
-5. Update and commit dependency pins:
+The development uses no axioms beyond `propext`, `Classical.choice` and
+`Quot.sound`, and contains no `sorry`.
 
-   Before fetching and building the dependency closure, budget several GiB of
-   free space. After the root cache fetch and build, a clean local checkout of
-   the template's pinned manifest occupied about 7.7 GiB across about 123,000
-   files under `.lake/` when last measured, on Lean v4.32.0. The documentation
-   build adds doc-gen4 and its dependency closure under the shared
-   `.lake/packages/` plus generated output under `docbuild/.lake/`. The
-   precise footprint changes with the filesystem, cache contents, and any
-   dependency updates. Both `.lake/` directories are generated and must not be
-   committed.
+## What is and is not proved
 
-   ```text
-   lake update
-   (cd docbuild && MATHLIB_NO_CACHE_ON_UPDATE=1 lake update)
-   ```
+Apart from the two well-posedness theorems, the theorems are **conditional** on classical PDE results that are not in
+Mathlib. These appear as explicit, named hypotheses and never as axioms:
 
-6. Run the project checks before submitting:
+- Green's identity on `Ω` (`GreenIdentity`);
+- solvability of the direct problem `a_{ij} ∂²_{ij} φ = ψ` with the `W^{2,d}`,
+  ABP and trace estimates (field `direct` of `RegFamily`);
+- the `L^{d/(d-1)}` bound of Lemma 3 (field `uε_bound`) and the uniform interior
+  Hölder estimate of Proposition 1 (hypothesis `hHol`);
+- Schauder theory for the direct problem (`SchauderEstimate`);
+- the discrete ABP estimate (`DiscreteABP`), which is an assumption in the
+  paper too.
 
-   ```text
-   lake exe cache get
-   lake build
-   (cd docbuild && lake build PalomarTemplate:docs)
-   ruby scripts/validate-formalization.rb
-   ./scripts/verify-comparator.sh
-   ```
+Proved in Lean: consistency of the stencils, the discrete maximum principle
+and the barrier stability estimate, the discrete duality and `ℓ¹` bound for
+the adjoint scheme, the duality argument giving the rate in `ε`, uniqueness of
+weak solutions, and the compactness argument for locally uniform convergence.
 
-   The metadata command parses the YAML, requires the Apache-2.0 root-licence
-   declaration, and reports the path of every retained template sentinel. CI
-   also detects the checked-in `LICENSE` file independently and runs an
-   explicit `--expect-template` check only in the canonical
-   `PalomarRegistry/PalomarTemplate` repository, proving that the shipped toy
-   metadata still has exactly the intended sentinel surface. Pull requests
-   from contribution forks run in that upstream repository context. Every
-   other repository—including standalone forks and repositories made with
-   **Use this template**—runs the ordinary command and requires every sentinel
-   to be replaced. CI also runs the corresponding build, documentation, cache,
-   and `lake comparator` checks. Run the final command from the repository
-   root. The full check set requires Linux, Git, Ruby, Python 3, and
-   `bwrap` (bubblewrap), which `lake comparator` uses to sandbox the build it
-   judges.
+Known divergences from the paper:
 
-   The pinned `lean-action` likewise runs `lake exe cache get` in CI and caches
-   `.lake/`. A successful canonical starter run deliberately includes the
-   statement-surface `sorry` warning and demonstrates the wiring, not submission
-   completeness.
+- The boundary term `∫_{∂Ω} g a_{ij} ∂_i φ ν_j` is not written as a surface
+  integral. It is a functional `B` characterised by `IsBoundaryTerm`: the limit
+  of the Green-identity volume expressions `greenB` along smooth
+  approximations of `(a, g)` that converge uniformly on `∂Ω`. Its
+  identification with the surface integral is not formalized.
+- Mollification is abstract: `RegFamily` assumes the properties of the
+  regularised data (the estimate `|a^ε − a| ≤ [a]_{C^α} ε^α`, the convergences,
+  classical solvability) and does not derive them from a convolution or from
+  the sign condition of Assumption A2.
+- The constants `K` and `CW` of Theorem 2 are parameters.
+- `ℝ^d` carries the sup norm; test functions are `C²` on `ℝ^d`.
+- Lemma 2, Corollary 1, the rate `ε^{min(α,β)}` of Theorem 2 and the numerical
+  experiments are not formalized.
+- No concrete instance of `RegFamily` or `SchauderEstimate` has been
+  constructed, so non-vacuity of the hypotheses rests on the classical theory.
 
-7. Read the current
-   [Palomar submission policy](https://github.com/PalomarRegistry/PalomarPolicy/blob/main/CONTRIBUTING.md),
-   commit the final snapshot, and
-   [open the submission form](https://submit.palomar-registry.org/)
-   with the full 40-character commit SHA.
+## Checking
 
-   Submit only if you are a responsible author or maintainer of the substantive
-   formalization, or have approval from one. For a thin wrapper, answer about
-   the underlying formalization rather than the wrapper; the form records that
-   relationship and allows optional evidence.
+    lake exe cache get
+    lake build
+    ruby scripts/validate-formalization.rb
+    ./scripts/verify-comparator.sh      # Linux with bubblewrap; also run in CI
 
-## Important boundaries
+Toolchain: `leanprover/lean4:v4.37.1`, Mathlib `v4.37.1`.
 
-This repository is structurally valid but its toy theorem does **not** meet
-Palomar's editorial floor. A green build or Comparator check establishes only
-that Lean accepts the project and that the recorded solution proves the recorded
-statement using the permitted axioms. It does not establish mathematical
-significance, fidelity to a source, novelty, or peer review.
+## Authorship
 
-Keep `Challenge.lean` ordinary and readable. Definitions needed by the statement
-must have precise mathematical meanings and docstrings. Its transitive imports
-must resolve to Lean core, Mathlib, Tau Ceti, or CSLib; a Tau Ceti or CSLib
-import enlarges the trust surface and is prominently flagged. Dependencies used
-only by the proof may be arbitrary pinned Git dependencies.
-The root licence covers this repository snapshot only; cited papers, reused
-formalizations, and dependencies retain their own licences.
+The Lean code was written by an AI model (Claude, Anthropic) under the
+direction of the author of the paper, who compared the statements with the
+manuscript. See `formalization.yaml`.
 
-Questions are welcome in the
-[Palomar channel on the Lean Zulip](https://leanprover.zulipchat.com/#narrow/channel/621638-Palomar).
+## Palomar
 
-## Module system and file sizes
+This repository follows the
+[Palomar template](https://github.com/PalomarRegistry/PalomarTemplate).
+Submissions go through the form at https://submit.palomar-registry.org/.
 
-Every regular `.lean` source file in the submitted repository must use Lean's
-module system and contain at most **10,000 physical lines**. This includes
-Challenge, Solution, unused source files, generated certificates, contained
-projects, and local path dependencies. Ordinary comments may precede the
-`module` header; module documentation belongs after it. Blank and comment lines
-count. LF and CRLF each delimit one line; an unterminated final line counts,
-and a final newline does not add an empty line.
+## License
 
-Lake configuration files named `lakefile.lean` are exempt from the module
-header requirement, but still have the 10,000-line cap. Files below `.git` or
-`.lake` are excluded; submitted `.lean` symbolic links are rejected so a link
-cannot hide an oversized source file. Separately declared
-substantive source repositories for thin wrappers receive the same checks.
-External pinned Git dependencies are outside this per-file limit; Lean still
-checks their compatibility with the module system. The existing Challenge
-limits of **1,000 lines and 100 KiB** also apply.
-
-Porting requires more than adding `module`: make the declarations needed by
-other modules public, use `public import` where the public interface needs an
-import, and expose definitions whose bodies clients need. See
-[Lean's modules and visibility reference](https://lean-lang.org/doc/reference/latest/Source-Files-and-Modules/#modules-and-visibility).
-Rebuild and rerun Comparator after porting. Split oversized files into smaller
-modules or reduce generated certificates; do not hide them in excluded paths.
-
-The submission form and HTTPS intake check a bounded subset of the submitted
-repository at the exact commit and report incomplete scans explicitly. They do
-not scan separately declared substantive repositories; preparation checks those. The verifier scans the complete
-checkout before builds and confirms headers with Lean's parser before running
-submitted Lake code. Violations identify the file and require a corrected new
-commit. These rules apply to new ordinary submissions and revisions; metadata
-corrections retain their registered source and are not retroactively rejected.
-
-Run `python3 scripts/check-lean-sources.py` before `lake build`. CI repeats this
-non-executing check before installing dependencies or building. The supplied
-modules use public imports and declarations; keep this structure as you add
-files. This local check complements the full Palomar reusable workflow.
-
-## Lean toolchain
-
-This template tracks the latest stable Lean release (no release candidates),
-with Mathlib and doc-gen4 at the matching release tags. Bumps are made by pull
-request, prepared by Kim Morrison's toolchain agent.
+Apache-2.0, see `LICENSE`.

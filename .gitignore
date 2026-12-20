@@ -2,3 +2,5 @@
 /.lake/
 /docbuild/.lake/
 
+build-log.txt
+*-log.txt

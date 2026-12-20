@@ -1,17 +1,134 @@
 module
 
-public import PalomarTemplate
+public import DoubleDiv
 
-public section
+@[expose] public section
 
 /-!
 # Proved solution
 
-This module may import the full proof development. Comparator checks that the
-declaration below has exactly the same statement as its counterpart in
-`Challenge.lean` and uses only the permitted axioms.
+Each theorem below has exactly the statement of its counterpart in `Challenge.lean` and is
+proved by the corresponding result of the development in `DoubleDiv/`.
 -/
 
-theorem PalomarTemplate.main_result (n : ℕ) : n + n = 2 * n := by
-  exact add_self_eq_two_mul n
+noncomputable section
 
+namespace DoubleDiv
+
+variable {d : ℕ}
+
+namespace Main
+
+open Set Filter Topology Metric MeasureTheory Bornology Finset
+open scoped ENNReal
+
+/-- **Theorem 1, first part.** Let `a` (the mollified matrix `A^ε`) be `C²`, symmetric,
+diagonally dominant, with `a_{i₀i₀} ≥ λ`, `∑ ∂²_{ij} a_{ij} ≤ 0` (these are in `Admissible`) and
+bounded `a`, `b = 2 div a` on `Ω`. If `u ∈ C³` solves the double-divergence equation
+`∂²_{ij}(a_{ij} u) = f` in `Ω` with `u = g` on `∂Ω`, `g ∈ C¹`, then the solution of the scheme for
+the expanded operator satisfies `|u_h - R_h u| ≤ C h` at every node, for `0 < h ≤ 1`. -/
+theorem theorem1_grid {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → Fin d → Pt d → ℝ}
+    {lam Λ B : ℝ} {i₀ : Fin d} (hlam : 0 < lam) (hB : 0 ≤ B)
+    (ha2 : ∀ i j, ContDiff ℝ 2 (a i j)) (hsymm : ∀ i j, a i j = a j i)
+    (hadm : ∀ x ∈ Ω, Admissible (regCoeffs a) x) (hell : ∀ x ∈ Ω, lam ≤ a i₀ i₀ x)
+    (ha : ∀ x ∈ Ω, ∀ i j, |a i j x| ≤ Λ) (hb : ∀ x ∈ Ω, ∀ i, |(regCoeffs a).b i x| ≤ B)
+    {u g f : Pt d → ℝ} (hu : ContDiff ℝ 3 u) (hg : ContDiff ℝ 1 g)
+    (hug : ∀ x ∈ frontier Ω, u x = g x) (heq : ∀ x ∈ Ω, div2 a u x = f x) :
+    ∃ Cst : ℝ, 0 ≤ Cst ∧ ∀ h : ℝ, 0 < h → h ≤ 1 → ∀ uh : GridFn d,
+      (∀ k ∈ intF Ω h, Lh (regCoeffs a) h uh k = f (pos h k)) →
+      (∀ k ∈ nodesF Ω h, k ∉ intF Ω h → uh k = g (pos h k)) →
+      ∀ k ∈ nodesF Ω h, |uh k - u (pos h k)| ≤ Cst * h := by
+  exact _root_.DoubleDiv.theorem1_grid hΩb hlam hB ha2 hsymm hadm hell ha hb hu hg hug heq
+
+/-- **Theorem 1 (second part), Theorem 2 (estimate (6)) and Proposition 7.** For a regularised
+family, and under the uniform interior Hölder estimate of Proposition 1 for the `u^ε`, there is
+one function `u`, continuous in `Ω`, such that:
+* `u ∈ L^{d/(d-1)}(Ω)` is a weak solution of the Dirichlet problem with boundary term `B`;
+* every integrable weak solution equals `u` almost everywhere (Lemma 1);
+* `‖u^ε - u‖_{L^{d/(d-1)}(Ω)} ≤ R(ε)` (Theorem 2);
+* `u^ε → u` uniformly on every compact subset of `Ω`. -/
+theorem theorem1_limit {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt d → ℝ}
+    {aε : ℝ → Fin d → Fin d → Pt d → ℝ} {f : Pt d → ℝ} {fε : ℝ → Pt d → ℝ}
+    {g : Pt d → ℝ} {gε uε : ℝ → Pt d → ℝ} {B : (Pt d → ℝ) → ℝ}
+    {Aε δg : ℝ → ℝ} {ε₀ Λ K CW : ℝ}
+    (H : RegFamily Ω p q a aε f fε g gε uε B Aε δg ε₀ Λ K CW)
+    {α : ℝ} (hα : 0 < α)
+    (hHol : ∀ Kc : Set (Pt d), IsCompact Kc → Kc ⊆ Ω → ∃ C r0 : ℝ, 0 < r0 ∧
+      cthickening r0 Kc ⊆ Ω ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ x ∈ cthickening r0 Kc,
+        ∀ y ∈ cthickening r0 Kc, |uε ε x - uε ε y| ≤ C * dist x y ^ α) :
+    ∃ u : Pt d → ℝ, ContinuousOn u Ω ∧ MemLp u (ENNReal.ofReal p) (volume.restrict Ω) ∧
+      IsWeakSolutionD Ω a f B u ∧
+      (∀ v : Pt d → ℝ, IntegrableOn v Ω → IsWeakSolutionD Ω a f B v →
+        ∀ᵐ x ∂(volume.restrict Ω), v x = u x) ∧
+      (∀ ε ∈ Ioo 0 ε₀, lpNorm Ω p (uε ε - u) ≤ rate Ω f fε Aε δg K CW ε) ∧
+      ∀ Kc : Set (Pt d), IsCompact Kc → Kc ⊆ Ω → ∀ η > 0,
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ x ∈ Kc, |uε ε x - u x| < η := by
+  exact _root_.DoubleDiv.theorem1_limit_revised H hα hHol
+
+/-- **Theorem 3, the rate (7).** There is `C`, independent of `f`, `u`, `ψ` and `h`, such that
+`|h^d ∑_{N_h} u_h ψ - ∫_Ω u ψ| ≤ C h^α ‖f‖_{L¹(Ω)} ‖ψ‖_{C^α(Ω̄)}` for `0 < h ≤ 1`. -/
+theorem theorem3_rate {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
+    (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
+    (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (f u : Pt d → ℝ), IntegrableOn f Ω → IntegrableOn u Ω →
+      IsWeakSolution Ω a f u → ∀ (ψ : Pt d → ℝ) (N : ℝ), HolderBound Ω α N ψ →
+      ∀ h : ℝ, 0 < h → h ≤ 1 → ∀ U : GridFn d, IsAdjointSolution Ω a f h U →
+        |h ^ d * ∑ k ∈ nodesF Ω h, U k * ψ (pos h k) - ∫ x in Ω, u x * ψ x|
+          ≤ C * h ^ α * (∫ x in Ω, |f x|) * N := by
+  exact _root_.DoubleDiv.theorem3_rate H hd hα hα1 hCs hS
+
+/-- **Theorem 3, first assertion, for `f ∈ L¹(Ω)`**:
+`h^d ∑_{N_h} u_h θ → ∫_Ω u θ` for every `θ ∈ C(Ω̄)`. -/
+theorem theorem3 {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
+    (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
+    (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs)
+    {f : Pt d → ℝ} (hf : IntegrableOn f Ω) {u : Pt d → ℝ} (hu : IntegrableOn u Ω)
+    (hweak : IsWeakSolution Ω a f u)
+    {U : ℝ → GridFn d} (hU : ∀ h > 0, IsAdjointSolution Ω a f h (U h))
+    {θ : Pt d → ℝ} (hθ : ContinuousOn θ (closure Ω)) :
+    Tendsto (fun h => h ^ d * ∑ k ∈ nodesF Ω h, U h k * θ (pos h k)) (𝓝[>] 0)
+      (𝓝 (∫ x in Ω, u x * θ x)) := by
+  exact _root_.DoubleDiv.theorem3_L1 H hd hα hα1 hCs hS hf hu hweak hU hθ
+
+/-- **Theorem 3, second assertion, for `f ∈ L¹(Ω)`**: under the discrete ABP estimate,
+`U_h ⇀ u` weakly in `L^{d/(d-1)}(Ω)`. -/
+theorem theorem3_weak {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
+    (H : Thm3Hyp Ω a lam Lam) (hd : 1 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
+    (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs)
+    {f : Pt d → ℝ} (hf : IntegrableOn f Ω)
+    {u : Pt d → ℝ} (hu : MemLp u (ENNReal.ofReal (pExp d)) (volume.restrict Ω))
+    (hweak : IsWeakSolution Ω a f u)
+    {U : ℝ → GridFn d} (hU : ∀ h > 0, IsAdjointSolution Ω a f h (U h))
+    {CABP : ℝ} (hC : 0 ≤ CABP) (hABP : DiscreteABP Ω a CABP)
+    {θ : Pt d → ℝ} (hθ : MemLp θ (ENNReal.ofReal d) (volume.restrict Ω)) :
+    Tendsto (fun h => ∫ x in Ω, pwConst Ω h (U h) x * θ x) (𝓝[>] 0)
+      (𝓝 (∫ x in Ω, u x * θ x)) := by
+  exact _root_.DoubleDiv.theorem3_weak_L1 H hd hα hα1 hCs hS hf hu hweak hU hC hABP hθ
+
+/-- **Unique solvability of the regularised scheme** (Theorem 1, first part; Proposition 3).
+Under the hypotheses on the matrix of `theorem1_grid`, for every mesh size `h > 0` and all data
+`f`, `g`, the scheme `L_h u_h = f` at the interior nodes, `u_h = g` at the boundary nodes, has a
+solution, and any two solutions agree at every node of `Ω`. -/
+theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → Fin d → Pt d → ℝ}
+    {lam B : ℝ} {i₀ : Fin d} (hlam : 0 < lam) (hB : 0 ≤ B)
+    (hadm : ∀ x ∈ Ω, Admissible (regCoeffs a) x) (hell : ∀ x ∈ Ω, lam ≤ a i₀ i₀ x)
+    (hb : ∀ x ∈ Ω, ∀ i, |(regCoeffs a).b i x| ≤ B) (f g : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
+    ∃ uh : GridFn d, (∀ k ∈ intF Ω h, Lh (regCoeffs a) h uh k = f (pos h k)) ∧
+      (∀ k ∈ nodesF Ω h, k ∉ intF Ω h → uh k = g (pos h k)) ∧
+      ∀ wh : GridFn d, (∀ k ∈ intF Ω h, Lh (regCoeffs a) h wh k = f (pos h k)) →
+        (∀ k ∈ nodesF Ω h, k ∉ intF Ω h → wh k = g (pos h k)) →
+        ∀ k ∈ nodesF Ω h, wh k = uh k := by
+  exact _root_.DoubleDiv.exists_unique_scheme_solution hΩb (regCoeffs a) hlam hB hadm hell
+    (fun x hx => hb x hx i₀) f g hh
+
+/-- **Unique solvability of the adjoint scheme** (Lemma 4): for every `h > 0` and every `f`,
+the scheme (34) has exactly one solution. -/
+theorem adjoint_wellposed {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
+    (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) (f : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
+    ∃ u : GridFn d, IsAdjointSolution Ω a f h u ∧
+      ∀ u' : GridFn d, IsAdjointSolution Ω a f h u' → u' = u := by
+  exact _root_.DoubleDiv.exists_unique_adjointSolution H hd f hh
+
+end Main
+
+end DoubleDiv

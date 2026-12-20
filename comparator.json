@@ -1,8 +1,20 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["PalomarTemplate.main_result"],
+  "theorem_names": [
+    "DoubleDiv.Main.theorem1_grid",
+    "DoubleDiv.Main.theorem1_limit",
+    "DoubleDiv.Main.theorem3_rate",
+    "DoubleDiv.Main.theorem3",
+    "DoubleDiv.Main.theorem3_weak",
+    "DoubleDiv.Main.scheme_wellposed",
+    "DoubleDiv.Main.adjoint_wellposed"
+  ],
   "definition_names": [],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
   "enable_nanoda": true
 }
