@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Duality
 public import DoubleDiv.Theorem1
 

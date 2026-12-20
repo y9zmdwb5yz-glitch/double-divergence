@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 
 @[expose] public section
 
@@ -35,55 +36,11 @@ noncomputable section
 
 namespace DoubleDiv
 
-/-- Points of `ℝ^d` (with the sup norm and Lebesgue measure). -/
-abbrev Pt (d : ℕ) := Fin d → ℝ
-
-/-- Grid nodes are integer vectors. -/
-abbrev Node (d : ℕ) := Fin d → ℤ
-
-/-- Grid functions. -/
-abbrev GridFn (d : ℕ) := Node d → ℝ
-
 variable {d : ℕ}
 
 lemma sum_div_aux {ι : Type*} (s : Finset ι) (f : ι → ℝ) (a : ℝ) :
     (∑ i ∈ s, f i) / a = ∑ i ∈ s, f i / a := by
   simp only [div_eq_mul_inv, Finset.sum_mul]
-
-/-- The position `h k ∈ ℝ^d` of the node `k`. -/
-def pos (h : ℝ) (k : Node d) : Pt d := fun i => h * (k i : ℝ)
-
-/-- The unit integer vector `e_i`. -/
-def unit (i : Fin d) : Node d := Pi.single i 1
-
-/-- The unscaled centred second difference `v(k+e) + v(k-e) - 2 v(k)`. -/
-def d2 (v : GridFn d) (k e : Node d) : ℝ := v (k + e) + v (k - e) - 2 * v k
-
-/-- The discrete second derivative `∂²_{x_i x_j}` of (13). For `i ≠ j` the stencil depends on the
-sign of `s = a_{ij}(x)`. -/
-def D2 (s h : ℝ) (v : GridFn d) (k : Node d) (i j : Fin d) : ℝ :=
-  if i = j then d2 v k (unit i) / h ^ 2
-  else if s ≤ 0 then
-    (d2 v k (unit i) + d2 v k (unit j) - d2 v k (unit i - unit j)) / (2 * h ^ 2)
-  else (d2 v k (unit i + unit j) - d2 v k (unit i) - d2 v k (unit j)) / (2 * h ^ 2)
-
-/-- The upwind difference (14), where `s = b_i(x)`. -/
-def Dup (s h : ℝ) (v : GridFn d) (k : Node d) (i : Fin d) : ℝ :=
-  if 0 < s then (v (k + unit i) - v k) / h
-  else if s < 0 then (v k - v (k - unit i)) / h
-  else 0
-
-/-- Coefficients of a second-order operator `Tr (A D²u) + b · Du + c u`, see (11). -/
-structure Coeffs (d : ℕ) where
-  a : Fin d → Fin d → Pt d → ℝ
-  b : Fin d → Pt d → ℝ
-  c : Pt d → ℝ
-
-/-- The discrete operator `L_h` of (12), with the Hessian (13) and the upwind gradient (14). -/
-def Lh (C : Coeffs d) (h : ℝ) (v : GridFn d) (k : Node d) : ℝ :=
-  (∑ i, ∑ j, C.a i j (pos h k) * D2 (C.a i j (pos h k)) h v k i j)
-    + (∑ i, C.b i (pos h k) * Dup (C.b i (pos h k)) h v k i)
-    + C.c (pos h k) * v k
 
 /-! ### Linearity -/
 
@@ -295,12 +252,6 @@ structure Grid (d : ℕ) where
   I : Finset (Node d)
   I_sub : I ⊆ N
   stencil : ∀ k ∈ I, ∀ e, IsStencil e → k + e ∈ N
-
-/-- Symmetry, diagonal dominance (8) and `c ≤ 0`, at a point. -/
-structure Admissible (C : Coeffs d) (x : Pt d) : Prop where
-  symm : ∀ i j, C.a i j x = C.a j i x
-  diagDom : ∀ i, ∑ j ∈ univ.erase i, |C.a i j x| ≤ C.a i i x
-  c_nonpos : C.c x ≤ 0
 
 /-- The operator is nonpositive at an interior node where `z` attains its maximum over `N` with a
 positive value. -/
@@ -706,9 +657,6 @@ theorem solution_unique {G : Grid d} {C : Coeffs d} {h lam B m M : ℝ} {i₀ : 
   linarith
 
 /-! ### The discrete adjoint (Section 4) -/
-
-/-- Matrix entries `L_h(x, y)` of the operator, see (31). -/
-def Lmat (C : Coeffs d) (h : ℝ) (k m : Node d) : ℝ := Lh C h (Pi.single m 1) k
 
 /-- `L_h v` at `k` only depends on the values of `v` on the stencil of `k`. -/
 lemma Lh_local (C : Coeffs d) (h : ℝ) {v w : GridFn d} {k : Node d}

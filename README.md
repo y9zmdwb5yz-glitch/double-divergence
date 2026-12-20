@@ -14,7 +14,9 @@ with Hölder-continuous coefficients.
   `sorry` per theorem. It imports only Mathlib. Read this file to see what is
   claimed.
 - `Solution.lean`: the same statements, proved from the library.
-- `DoubleDiv/`: the proof development.
+- `DoubleDiv/`: the proof development. `DoubleDiv/Defs.lean` is kept textually
+  identical to the definitions part of `Challenge.lean`, in the same order, so
+  that both compile to the same declarations.
 - `comparator.json`: the configuration for `lake comparator`.
 - `formalization.yaml`: metadata, scope and known divergences from the paper.
 

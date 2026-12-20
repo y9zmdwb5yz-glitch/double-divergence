@@ -1,6 +1,7 @@
 module
 
 public import DoubleDiv.Consistency
+public import DoubleDiv.Defs
 public import DoubleDiv.Discrete
 public import DoubleDiv.Duality
 public import DoubleDiv.Existence

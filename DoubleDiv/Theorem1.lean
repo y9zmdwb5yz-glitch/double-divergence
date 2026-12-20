@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Theorem3
 
 @[expose] public section
@@ -26,9 +27,6 @@ noncomputable section
 namespace DoubleDiv
 
 variable {d : ℕ}
-
-/-- The partial derivative `∂_{x_i} v(x)`. -/
-def grad (v : Pt d → ℝ) (x : Pt d) (i : Fin d) : ℝ := fderiv ℝ v x (Pi.single i 1)
 
 /-- The continuous operator `L v = Tr(A D²v) + b · Dv + c v` of (11). -/
 def Lop (C : Coeffs d) (v : Pt d → ℝ) (x : Pt d) : ℝ :=

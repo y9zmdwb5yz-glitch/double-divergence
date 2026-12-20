@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Theorem1Limit
 
 @[expose] public section
@@ -30,13 +31,6 @@ noncomputable section
 namespace DoubleDiv
 
 variable {d : ℕ} {Ω : Set (Pt d)}
-
-/-- Weak solution of the Dirichlet problem (1) in the sense of (10), Definition 1(b). The number
-`B φ` stands for the boundary term `∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`. -/
-def IsWeakSolutionD (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ)
-    (B : (Pt d → ℝ) → ℝ) (u : Pt d → ℝ) : Prop :=
-  ∀ φ : Pt d → ℝ, ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, φ x = 0) →
-    ∫ x in Ω, u x * Aop a φ x = (∫ x in Ω, f x * φ x) + B φ
 
 lemma hess_continuous {φ : Pt d → ℝ} (hφ : ContDiff ℝ 2 φ) (i j : Fin d) :
     Continuous (fun x => hess φ x i j) := by
@@ -170,10 +164,6 @@ structure ExistHyp (Ω : Set (Pt d)) (p q : ℝ) (a : Fin d → Fin d → Pt d �
   Aε_tendsto : Tendsto Aε (𝓝[>] 0) (𝓝 0)
   fε_tendsto : Tendsto (fun ε => ∫ x in Ω, |fε ε x - f x|) (𝓝[>] 0) (𝓝 0)
   δg_tendsto : Tendsto δg (𝓝[>] 0) (𝓝 0)
-
-/-- The right-hand side of (6): `R(ε) = CW (d² Aε K + ‖f^ε - f‖_{L¹(Ω)} + δg)`. -/
-def rate (Ω : Set (Pt d)) (f : Pt d → ℝ) (fε : ℝ → Pt d → ℝ) (Aε δg : ℝ → ℝ) (K CW ε : ℝ) : ℝ :=
-  CW * ((Fintype.card (Fin d) : ℝ) ^ 2 * Aε ε * K + (∫ x in Ω, |fε ε x - f x|) + δg ε)
 
 namespace ExistHyp
 

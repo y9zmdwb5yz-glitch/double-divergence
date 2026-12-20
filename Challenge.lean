@@ -149,7 +149,7 @@ def hess (φ : Pt d → ℝ) (x : Pt d) (i j : Fin d) : ℝ :=
   fderiv ℝ (fderiv ℝ φ) x (Pi.single i 1) (Pi.single j 1)
 
 /-- The coefficients `(A, b, c) = (a, 0, 0)` of the operator `L⁰ = a_{ij} ∂²_{ij}`. -/
-def C0 (a : Fin d → Fin d → Pt d → ℝ) : Coeffs d := ⟨a, fun _ _ => 0, fun _ => 0⟩
+def C0 (a : Fin d → Fin d → Pt d → ℝ) : Coeffs d := ⟨a, fun _i _x => 0, fun _x => 0⟩
 
 end ConsistencyDefs
 
@@ -234,7 +234,7 @@ def DiscreteABP (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (CABP :
 /-- The piecewise-constant function `U_h = ∑_{x ∈ N_h} u_h(x) χ_{Q_h(x)}` (the values on `∂Ω_h`
 vanish, so the sum runs over `Ω°_h`). -/
 def pwConst (Ω : Set (Pt d)) (h : ℝ) (u : GridFn d) : Pt d → ℝ :=
-  fun z => ∑ k ∈ intF Ω h, (cell h k).indicator (fun _ => u k) z
+  fun z => ∑ k ∈ intF Ω h, (cell h k).indicator (fun _z => u k) z
 
 end Theorem3WeakDefs
 

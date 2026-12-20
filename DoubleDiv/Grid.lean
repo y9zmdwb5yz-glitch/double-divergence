@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Discrete
 
 @[expose] public section
@@ -27,13 +28,6 @@ open Classical
 
 variable {d : ℕ}
 
-/-- The nodes `Ω ∩ hℤ^d`, as integer vectors. -/
-def nodeSet (Ω : Set (Pt d)) (h : ℝ) : Set (Node d) := {k | pos h k ∈ Ω}
-
-/-- The interior nodes of Definition 2: the closed cube `x + [-h, h]^d` lies in `Ω`. -/
-def intSet (Ω : Set (Pt d)) (h : ℝ) : Set (Node d) :=
-  {k | ∀ y : Pt d, (∀ i, |y i - pos h k i| ≤ h) → y ∈ Ω}
-
 lemma nodeSet_finite {Ω : Set (Pt d)} (hΩ : IsBounded Ω) {h : ℝ} (hh : 0 < h) :
     (nodeSet Ω h).Finite := by
   obtain ⟨R, hR⟩ := hΩ.exists_norm_le
@@ -57,14 +51,6 @@ lemma nodeSet_finite {Ω : Set (Pt d)} (hΩ : IsBounded Ω) {h : ℝ} (hh : 0 < 
   constructor
   · exact_mod_cast h2
   · exact_mod_cast h1
-
-/-- The finite set of grid nodes (by convention empty if `Ω ∩ hℤ^d` is infinite). -/
-def nodesF (Ω : Set (Pt d)) (h : ℝ) : Finset (Node d) :=
-  if hfin : (nodeSet Ω h).Finite then hfin.toFinset else ∅
-
-/-- The finite set of interior nodes. -/
-def intF (Ω : Set (Pt d)) (h : ℝ) : Finset (Node d) :=
-  (nodesF Ω h).filter (fun k => k ∈ intSet Ω h)
 
 lemma mem_nodesF {Ω : Set (Pt d)} (hΩ : IsBounded Ω) {h : ℝ} (hh : 0 < h) {k : Node d} :
     k ∈ nodesF Ω h ↔ pos h k ∈ Ω := by

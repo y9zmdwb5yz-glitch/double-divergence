@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Theorem3
 
 @[expose] public section
@@ -33,15 +34,8 @@ namespace DoubleDiv
 
 variable {d : ℕ}
 
-/-- The `L^p(Ω)` norm `(∫_Ω |f|^p)^{1/p}`. -/
-def lpNorm (Ω : Set (Pt d)) (p : ℝ) (f : Pt d → ℝ) : ℝ := (∫ x in Ω, |f x| ^ p) ^ (1 / p)
-
 lemma lpNorm_nonneg (Ω : Set (Pt d)) (p : ℝ) (f : Pt d → ℝ) : 0 ≤ lpNorm Ω p f :=
   Real.rpow_nonneg (setIntegral_nonneg_of_ae (ae_of_all _ fun _ => by positivity)) _
-
-/-- The second-order operator `a_{ij} ∂²_{ij} φ`. -/
-def Aop (a : Fin d → Fin d → Pt d → ℝ) (φ : Pt d → ℝ) (x : Pt d) : ℝ :=
-  ∑ i, ∑ j, a i j x * hess φ x i j
 
 /-- The inputs to the proof of Theorem 2. Here `p = d/(d-1)` and `q = d` are conjugate
 exponents, `Aε = max [a_{ij}]_{C^α} ε^α`, `δg = ‖g^ε - g‖_{L^∞(∂Ω)} + Aε ‖g‖_{L^∞(∂Ω)}`,

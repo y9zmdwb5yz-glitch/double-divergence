@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Consistency
 
 @[expose] public section
@@ -32,10 +33,6 @@ namespace DoubleDiv
 variable {d : ℕ}
 
 /-! ### Cells (Definition 2) -/
-
-/-- The cell `Q_h(x) = x + [-h/2, h/2)^d` of the node `k`. -/
-def cell (h : ℝ) (k : Node d) : Set (Pt d) :=
-  Set.pi Set.univ (fun i => Set.Ico (pos h k i - h / 2) (pos h k i + h / 2))
 
 /-- The node whose cell contains `z`. -/
 def nodeOf (h : ℝ) (z : Pt d) : Node d := fun i => ⌊z i / h + 1 / 2⌋
@@ -129,10 +126,6 @@ lemma card_intF_mul_le {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {h : ℝ} (hh : 0
   exact this
 
 /-! ### Cell averages of the source term -/
-
-/-- The cell averages `f_h(x) = h^{-d} ∫_{Q_h(x)} f̃` of Section 4 (`f̃` = extension by zero). -/
-def cellAvg (Ω : Set (Pt d)) (f : Pt d → ℝ) (h : ℝ) (k : Node d) : ℝ :=
-  (∫ z in cell h k, Ω.indicator f z) / h ^ d
 
 lemma abs_indicator_le {Ω : Set (Pt d)} {f : Pt d → ℝ} {F : ℝ} (hF : 0 ≤ F)
     (hfb : ∀ x ∈ Ω, |f x| ≤ F) (z : Pt d) : |Ω.indicator f z| ≤ F := by
@@ -338,12 +331,6 @@ lemma exists_smooth_approx {K : Set (Pt d)} (hK : IsCompact K) {θ : Pt d → �
 
 /-! ### Hypotheses and statement of Theorem 3 -/
 
-/-- Weak solution of the Dirichlet problem (1) with `g ≡ 0` (Definition 1(b)), tested against
-`C²` functions on `ℝ^d` that vanish on `∂Ω`. -/
-def IsWeakSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f u : Pt d → ℝ) : Prop :=
-  ∀ φ : Pt d → ℝ, ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, φ x = 0) →
-    ∫ x in Ω, u x * ∑ i, ∑ j, a i j x * hess φ x i j = ∫ x in Ω, f x * φ x
-
 /-- **Classical solvability of the direct problem.** For every smooth `ψ` there is `φ ∈ C²(ℝ^d)`
 with `a_{ij} ∂²_{ij} φ = ψ` in `Ω` and `φ = 0` on `∂Ω`. Under the hypotheses of Theorem 3
 (`∂Ω ∈ C^{2,α}`, `a_{ij} ∈ C^α(Ω̄)` uniformly elliptic) this follows from Gilbarg–Trudinger,
@@ -352,17 +339,6 @@ def SchauderSolvable (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) : 
   ∀ ψ : Pt d → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ →
     ∃ φ : Pt d → ℝ, ContDiff ℝ 2 φ ∧ (∀ x ∈ frontier Ω, φ x = 0) ∧
       ∀ x ∈ Ω, ∑ i, ∑ j, a i j x * hess φ x i j = ψ x
-
-/-- Standing assumptions on `Ω` and `A` in Theorem 3: Assumption A2 without the sign
-condition (9), restricted to `Ω`. -/
-structure Thm3Hyp (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (lam Lam : ℝ) : Prop where
-  isOpen : IsOpen Ω
-  isBounded : IsBounded Ω
-  lam_pos : 0 < lam
-  symm : ∀ x ∈ Ω, ∀ i j, a i j x = a j i x
-  ell : ∀ x ∈ Ω, ∀ ξ : Pt d, lam * ∑ i, ξ i ^ 2 ≤ ∑ i, ∑ j, a i j x * ξ i * ξ j ∧
-    ∑ i, ∑ j, a i j x * ξ i * ξ j ≤ Lam * ∑ i, ξ i ^ 2
-  diagDom : ∀ x ∈ Ω, ∀ i, ∑ j ∈ univ.erase i, |a i j x| ≤ a i i x
 
 /-- The quadratic form at a coordinate vector. -/
 lemma quadForm_single (A : Fin d → Fin d → ℝ) (i : Fin d) :
@@ -423,12 +399,6 @@ lemma Thm3Hyp.stabHyp {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {
   ell := fun k hk =>
     H.diag_ge (intSet_pos_mem hh.le ((mem_intF H.isBounded hh).mp hk)) i₀
   drift := fun k _ => by simp [C0]
-
-/-- The adjoint scheme (32) on the concrete grid, with homogeneous boundary data. -/
-def IsAdjointSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (h : ℝ)
-    (u : GridFn d) : Prop :=
-  (∀ k, k ∉ intF Ω h → u k = 0) ∧
-    ∀ y ∈ intF Ω h, ∑ x ∈ intF Ω h, Lmat (C0 a) h x y * u x = cellAvg Ω f h y
 
 /-- **Existence and uniqueness for the scheme (32)** (Lemma 4). -/
 theorem exists_unique_adjointSolution {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ}

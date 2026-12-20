@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Grid
 
 @[expose] public section
@@ -23,13 +24,6 @@ noncomputable section
 namespace DoubleDiv
 
 variable {d : ℕ}
-
-/-- The second derivative `∂²_{x_i x_j} φ(x)`. -/
-def hess (φ : Pt d → ℝ) (x : Pt d) (i j : Fin d) : ℝ :=
-  fderiv ℝ (fderiv ℝ φ) x (Pi.single i 1) (Pi.single j 1)
-
-/-- The coefficients `(A, b, c) = (a, 0, 0)` of the operator `L⁰ = a_{ij} ∂²_{ij}`. -/
-def C0 (a : Fin d → Fin d → Pt d → ℝ) : Coeffs d := ⟨a, fun _ _ => 0, fun _ => 0⟩
 
 lemma Lh_C0 (a : Fin d → Fin d → Pt d → ℝ) (h : ℝ) (v : GridFn d) (k : Node d) :
     Lh (C0 a) h v k = ∑ i, ∑ j, a i j (pos h k) * D2 (a i j (pos h k)) h v k i j := by

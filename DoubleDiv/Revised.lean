@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Existence
 public import DoubleDiv.Theorem3Weak
 
@@ -43,30 +44,6 @@ variable {d : ℕ}
 
 /-! ### A. The boundary term -/
 
-/-- The double divergence `∂²_{x_i x_j}(c_{ij} G)` of `C²` data. -/
-def div2 (c : Fin d → Fin d → Pt d → ℝ) (G : Pt d → ℝ) (x : Pt d) : ℝ :=
-  ∑ i, ∑ j, hess (fun y => c i j y * G y) x i j
-
-/-- The boundary term `∫_{∂Ω} G c_{ij} ∂_i φ ν_j` of the weak formulation, for `C²` data `(c, G)`
-and a test function `φ` vanishing on `∂Ω`, written with volume integrals only:
-`∫_Ω G c_{ij} ∂²_{ij} φ - ∫_Ω φ ∂²_{ij}(c_{ij} G)` (Green's identity). -/
-def greenB (Ω : Set (Pt d)) (c : Fin d → Fin d → Pt d → ℝ) (G φ : Pt d → ℝ) : ℝ :=
-  (∫ x in Ω, G x * Aop c φ x) - ∫ x in Ω, φ x * div2 c G x
-
-/-- `B` is the boundary term of the Dirichlet problem with coefficients `a` and datum `g`:
-it is the limit of `greenB` along every `C²` approximation of `a` and `g` that converges
-uniformly on `∂Ω`. On a `C¹` domain this is `B φ = ∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`, because the
-surface integral depends only on the values of `a` and `g` on `∂Ω` and is continuous under
-uniform convergence there. -/
-def IsBoundaryTerm (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (g : Pt d → ℝ)
-    (B : (Pt d → ℝ) → ℝ) : Prop :=
-  ∀ (c : ℕ → Fin d → Fin d → Pt d → ℝ) (G : ℕ → Pt d → ℝ),
-    (∀ n i j, ContDiff ℝ 2 (c n i j)) → (∀ n, ContDiff ℝ 2 (G n)) →
-    (∀ i j, TendstoUniformlyOn (fun n => c n i j) (a i j) atTop (frontier Ω)) →
-    TendstoUniformlyOn G g atTop (frontier Ω) →
-    ∀ φ : Pt d → ℝ, ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, φ x = 0) →
-      Tendsto (fun n => greenB Ω (c n) (G n) φ) atTop (𝓝 (B φ))
-
 /-- **Fidelity check.** The boundary term is determined by `(Ω, a, g)`: two functionals
 satisfying `IsBoundaryTerm` agree on every admissible test function, as soon as one `C²`
 approximation of `(a, g)` exists. -/
@@ -81,23 +58,7 @@ theorem IsBoundaryTerm.unique {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d �
   obtain ⟨c, G, hc, hG, hca, hGg⟩ := hex
   exact tendsto_nhds_unique (hB c G hc hG hca hGg φ hφ hφ0) (hB' c G hc hG hca hGg φ hφ hφ0)
 
-/-- **Green's identity on `Ω`** (classical; divergence theorem on a `C¹` domain): for `C²`
-coefficients and two `C²` functions vanishing on `∂Ω`,
-`∫_Ω w c_{ij} ∂²_{ij} φ = ∫_Ω φ ∂²_{ij}(c_{ij} w)`. A property of the domain only. -/
-def GreenIdentity (Ω : Set (Pt d)) : Prop :=
-  ∀ (c : Fin d → Fin d → Pt d → ℝ) (w φ : Pt d → ℝ), (∀ i j, ContDiff ℝ 2 (c i j)) →
-    ContDiff ℝ 2 w → ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, w x = 0) →
-    (∀ x ∈ frontier Ω, φ x = 0) →
-    ∫ x in Ω, w x * Aop c φ x = ∫ x in Ω, φ x * div2 c w x
-
 /-! ### B. The regularised operator and the regularised family -/
-
-/-- The coefficients of the non-divergence form of `∂²_{ij}(a_{ij} u)`:
-`b_i = 2 ∑_j ∂_j a_{ij}` and `c = ∑_{i,j} ∂²_{ij} a_{ij}`. -/
-def regCoeffs (a : Fin d → Fin d → Pt d → ℝ) : Coeffs d where
-  a := a
-  b := fun i x => 2 * ∑ j, grad (a i j) x j
-  c := fun x => ∑ i, ∑ j, hess (a i j) x i j
 
 /-- The second derivatives of a product of two `C²` functions. -/
 lemma hess_mul {a u : Pt d → ℝ} (ha : ContDiff ℝ 2 a) (hu : ContDiff ℝ 2 u) (x : Pt d)
@@ -161,53 +122,6 @@ theorem div2_eq_Lop {a : Fin d → Fin d → Pt d → ℝ} (ha : ∀ i j, ContDi
     ring
   rw [h0, h1, hswap, e1, e2]
   ring
-
-/-- Inputs for Theorems 1 and 2: one family of regularised problems, `ε ∈ (0, ε₀)`.
-`u^ε` is a classical solution of `∂²_{ij}(a^ε_{ij} u^ε) = f^ε` in `Ω`, `u^ε = g^ε` on `∂Ω`;
-`B` is the boundary term of `(a, g)`. `Aε = max [a_{ij}]_{C^α} ε^α`, `K` is the constant of
-Lemma 3, `CW` the constant in the `W^{2,d}`, ABP and trace estimates, and
-`δg = ‖g^ε - g‖_{L^∞(∂Ω)} + Aε ‖g‖_{L^∞(∂Ω)}`. -/
-structure RegFamily (Ω : Set (Pt d)) (p q : ℝ) (a : Fin d → Fin d → Pt d → ℝ)
-    (aε : ℝ → Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (fε : ℝ → Pt d → ℝ)
-    (g : Pt d → ℝ) (gε uε : ℝ → Pt d → ℝ) (B : (Pt d → ℝ) → ℝ)
-    (Aε δg : ℝ → ℝ) (ε₀ Λ K CW : ℝ) : Prop where
-  isOpen : IsOpen Ω
-  isBounded : IsBounded Ω
-  conj : p.HolderConjugate q
-  ε₀_pos : 0 < ε₀
-  CW_nonneg : 0 ≤ CW
-  /-- Green's identity on `Ω` (classical) -/
-  green : GreenIdentity Ω
-  /-- `B` is the boundary term of `(a, g)` -/
-  bdry : IsBoundaryTerm Ω a g B
-  a_cont : ∀ i j, ContinuousOn (a i j) (closure Ω)
-  a_bound : ∀ x ∈ closure Ω, ∀ i j, |a i j x| ≤ Λ
-  f_int : IntegrableOn f Ω
-  aε_smooth : ∀ ε ∈ Ioo 0 ε₀, ∀ i j, ContDiff ℝ 2 (aε ε i j)
-  gε_smooth : ∀ ε ∈ Ioo 0 ε₀, ContDiff ℝ 2 (gε ε)
-  uε_smooth : ∀ ε ∈ Ioo 0 ε₀, ContDiff ℝ 2 (uε ε)
-  fε_int : ∀ ε ∈ Ioo 0 ε₀, IntegrableOn (fε ε) Ω
-  Aε_nonneg : ∀ ε ∈ Ioo 0 ε₀, 0 ≤ Aε ε
-  δg_nonneg : ∀ ε ∈ Ioo 0 ε₀, 0 ≤ δg ε
-  /-- the mollifier estimate, on `Ω̄` -/
-  moll : ∀ ε ∈ Ioo 0 ε₀, ∀ x ∈ closure Ω, ∀ i j, |aε ε i j x - a i j x| ≤ Aε ε
-  /-- `g^ε → g` uniformly on `∂Ω` -/
-  gε_tendsto : TendstoUniformlyOn gε g (𝓝[>] (0 : ℝ)) (frontier Ω)
-  /-- `u^ε` is a classical solution of the regularised double-divergence equation -/
-  uε_eq : ∀ ε ∈ Ioo 0 ε₀, ∀ x ∈ Ω, div2 (aε ε) (uε ε) x = fε ε x
-  uε_bdry : ∀ ε ∈ Ioo 0 ε₀, ∀ x ∈ frontier Ω, uε ε x = gε ε x
-  /-- Lemma 3 (see `lemma3_L1`) -/
-  uε_bound : ∀ ε ∈ Ioo 0 ε₀, lpNorm Ω p (uε ε) ≤ K
-  /-- solvability of the direct problem with the `W^{2,d}`, ABP and trace estimates -/
-  direct : ∀ ψ : Pt d → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ →
-    ∃ φ : Pt d → ℝ, ContDiff ℝ 2 φ ∧ (∀ x ∈ frontier Ω, φ x = 0) ∧
-      (∀ x ∈ Ω, Aop a φ x = ψ x) ∧
-      (∀ i j, lpNorm Ω q (fun x => hess φ x i j) ≤ CW * lpNorm Ω q ψ) ∧
-      (∀ x ∈ Ω, |φ x| ≤ CW * lpNorm Ω q ψ) ∧
-      ∀ ε ∈ Ioo 0 ε₀, |greenB Ω (aε ε) (gε ε) φ - B φ| ≤ CW * δg ε * lpNorm Ω q ψ
-  Aε_tendsto : Tendsto Aε (𝓝[>] 0) (𝓝 0)
-  fε_tendsto : Tendsto (fun ε => ∫ x in Ω, |fε ε x - f x|) (𝓝[>] 0) (𝓝 0)
-  δg_tendsto : Tendsto δg (𝓝[>] 0) (𝓝 0)
 
 /-- The second derivatives of a difference of two `C²` functions. -/
 lemma hess_sub {F G : Pt d → ℝ} (hF : ContDiff ℝ 2 F) (hG : ContDiff ℝ 2 G) (x : Pt d)
@@ -747,23 +661,6 @@ theorem lemma3_L1 {Ω : Set (Pt d)} (hΩo : IsOpen Ω) (hΩb : IsBounded Ω) {p 
     _ ≤ _ := add_le_add h0 h1
 
 /-! ### E. Theorem 3 with an integrable source and the rate `h^α` -/
-
-/-- `N ≥ 0`, and `ψ` is bounded by `N` and `α`-Hölder with constant `N` on `Ω̄`
-(so `‖ψ‖_{C^α(Ω̄)} ≤ 2N`, in the sup metric of `ℝ^d`). -/
-def HolderBound (Ω : Set (Pt d)) (α N : ℝ) (ψ : Pt d → ℝ) : Prop :=
-  0 ≤ N ∧ (∀ x ∈ closure Ω, |ψ x| ≤ N) ∧
-    ∀ x ∈ closure Ω, ∀ y ∈ closure Ω, |ψ x - ψ y| ≤ N * dist x y ^ α
-
-/-- **Schauder theory for the direct problem** (Gilbarg–Trudinger Thms 3.7, 6.6, 6.14 and the
-extension Lemma 6.37): for `ψ ∈ C^α(Ω̄)` there is `φ ∈ C²(ℝ^d)` with `a_{ij} ∂²_{ij} φ = ψ` in `Ω`,
-`φ = 0` on `∂Ω`, `|Dφ| ≤ C_* ‖ψ‖_{C^α}` and `[D²φ]_{C^α(Ω)} ≤ C_* ‖ψ‖_{C^α}`. -/
-def SchauderEstimate (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (α Cs : ℝ) : Prop :=
-  ∀ (ψ : Pt d → ℝ) (N : ℝ), HolderBound Ω α N ψ →
-    ∃ φ : Pt d → ℝ, ContDiff ℝ 2 φ ∧ (∀ x ∈ frontier Ω, φ x = 0) ∧
-      (∀ x ∈ Ω, Aop a φ x = ψ x) ∧
-      (∀ x ∈ Ω, ‖fderiv ℝ φ x‖ ≤ Cs * N) ∧
-      ∀ x ∈ Ω, ∀ y ∈ Ω,
-        ‖fderiv ℝ (fderiv ℝ φ) x - fderiv ℝ (fderiv ℝ φ) y‖ ≤ Cs * N * dist x y ^ α
 
 /-- `‖f_h‖_{ℓ¹_h} ≤ ‖f‖_{L¹(Ω)}`: the cells are pairwise disjoint. -/
 theorem sum_abs_cellAvg_le_L1 {Ω : Set (Pt d)} (hΩo : IsOpen Ω)

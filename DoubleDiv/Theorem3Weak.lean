@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import DoubleDiv.Defs
 public import DoubleDiv.Duality
 
 @[expose] public section
@@ -28,22 +29,9 @@ namespace DoubleDiv
 
 variable {d : ℕ}
 
-/-- The exponent `d/(d-1)`. -/
-def pExp (d : ℕ) : ℝ := (d : ℝ) / ((d : ℝ) - 1)
-
 lemma pExp_conj (hd : 1 < d) : (pExp d).HolderConjugate (d : ℝ) := by
   have hD : (1 : ℝ) < d := by exact_mod_cast hd
   exact (Real.HolderConjugate.conjExponent hD).symm
-
-/-- The discrete ABP estimate of Lemma 4 for `L⁰_h = a_{ij} δ_{ij}` at mesh size `h`:
-`max |φ_h| ≤ C_ABP (h^d ∑_{Ω°_h} |L⁰_h φ_h|^d)^{1/d}` for grid functions vanishing off `Ω°_h`. -/
-def DiscreteABPAt (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (CABP h : ℝ) : Prop :=
-  ∀ φ : GridFn d, (∀ k, k ∉ intF Ω h → φ k = 0) →
-    ∀ k, |φ k| ≤ CABP * (h ^ d * ∑ j ∈ intF Ω h, |Lh (C0 a) h φ j| ^ (d : ℝ)) ^ (1 / (d : ℝ))
-
-/-- The discrete ABP estimate with a constant `C_ABP` independent of `h` (for all small `h`). -/
-def DiscreteABP (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (CABP : ℝ) : Prop :=
-  ∀ᶠ h in 𝓝[>] (0 : ℝ), DiscreteABPAt Ω a CABP h
 
 /-- **Lemma 4, second part**: under the discrete ABP estimate,
 `‖u_h‖_{ℓ^{d/(d-1)}_h} ≤ C_ABP ‖f_h‖_{ℓ¹_h}`. -/
@@ -149,11 +137,6 @@ theorem adjoint_lp_bound {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ
   exact le_of_mul_le_mul_left h3 hTD
 
 /-! ### The piecewise-constant extension `U_h` -/
-
-/-- The piecewise-constant function `U_h = ∑_{x ∈ N_h} u_h(x) χ_{Q_h(x)}` (the values on `∂Ω_h`
-vanish, so the sum runs over `Ω°_h`). -/
-def pwConst (Ω : Set (Pt d)) (h : ℝ) (u : GridFn d) : Pt d → ℝ :=
-  fun z => ∑ k ∈ intF Ω h, (cell h k).indicator (fun _ => u k) z
 
 lemma pwConst_eq {Ω : Set (Pt d)} {h : ℝ} (hh : 0 < h) (u : GridFn d) (z : Pt d) :
     pwConst Ω h u z = if nodeOf h z ∈ intF Ω h then u (nodeOf h z) else 0 :=
