@@ -5,16 +5,16 @@ project:
   name: "Numerical methods for elliptic equations in double-divergence form"
   description: >-
     Convergence of two finite-difference schemes for the Dirichlet problem for
-    the double-divergence equation d_ij(a_ij u) = f with Hölder-continuous
+    the double-divergence equation ∂ᵢⱼ(aᵢⱼu) = f with Hölder-continuous
     coefficients. For a regularised (mollified) scheme: a first-order error
     estimate on the grid for fixed regularisation parameter, and existence,
-    uniqueness and an explicit convergence rate in L^{d/(d-1)} for the weak
+    uniqueness and an explicit convergence rate in L^{d/(d−1)} for the weak
     solution as the parameter vanishes. For a mollification-free adjoint
-    scheme: convergence against continuous test functions with rate h^alpha
+    scheme: convergence against continuous test functions with rate h^α
     against Hölder test functions for integrable data, and weak convergence in
-    L^{d/(d-1)} under a discrete Aleksandrov-Bakelman-Pucci estimate. The
-    classical PDE inputs (Green's identity, Schauder and W^{2,d} theory for the
-    direct problem, interior Hölder estimates) are explicit hypotheses.
+    L^{d/(d−1)} under a discrete Aleksandrov–Bakelman–Pucci estimate. The
+    classical PDE inputs (Green's identity, Schauder and W^{2,d} theory for
+    the direct problem, interior Hölder estimates) are explicit hypotheses.
   authors:
     - "Edgard A. Pimentel"
   license: "Apache-2.0"
