@@ -1,7 +1,8 @@
 # Numerical methods for elliptic equations in double-divergence form
 
 A Lean 4 / Mathlib formalization of Theorems 1–3 of E. A. Pimentel, *Numerical
-methods for elliptic equations in double-divergence form*, for the Dirichlet
+methods for elliptic equations in double-divergence form*,
+[arXiv:2612.33532](https://arxiv.org/abs/2612.33532), for the Dirichlet
 problem
 
     ∂²_{x_i x_j}(a_{ij}(x) u(x)) = f  in Ω,    u = g  on ∂Ω,

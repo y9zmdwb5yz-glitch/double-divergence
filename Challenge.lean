@@ -8,10 +8,10 @@ public import Mathlib
 # Numerical methods for elliptic equations in double-divergence form: statements
 
 Statements formalizing Theorems 1, 2 and 3 of E. A. Pimentel, *Numerical methods for elliptic
-equations in double-divergence form* (revised manuscript, December 2026), for the Dirichlet
+equations in double-divergence form* (arXiv:2612.33532), for the Dirichlet
 problem `∂²_{x_i x_j}(a_{ij} u) = f` in `Ω`, `u = g` on `∂Ω`, with Hölder coefficients.
 
-Equation numbers in the docstrings refer to the revised manuscript.
+Equation numbers in the docstrings refer to that manuscript.
 
 ## Conventions
 
@@ -113,7 +113,7 @@ structure Admissible (C : Coeffs d) (x : Pt d) : Prop where
   diagDom : ∀ i, ∑ j ∈ univ.erase i, |C.a i j x| ≤ C.a i i x
   c_nonpos : C.c x ≤ 0
 
-/-- Matrix entries `L_h(x, y)` of the operator, see (32). -/
+/-- Matrix entries `L_h(x, y)` of the operator, see (31). -/
 def Lmat (C : Coeffs d) (h : ℝ) (k m : Node d) : ℝ := Lh C h (Pi.single m 1) k
 
 end DiscreteDefs
@@ -205,7 +205,7 @@ structure Thm3Hyp (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (lam 
     ∑ i, ∑ j, a i j x * ξ i * ξ j ≤ Lam * ∑ i, ξ i ^ 2
   diagDom : ∀ x ∈ Ω, ∀ i, ∑ j ∈ univ.erase i, |a i j x| ≤ a i i x
 
-/-- The adjoint scheme (34) on the concrete grid, with homogeneous boundary data. -/
+/-- The adjoint scheme (33) on the concrete grid, with homogeneous boundary data. -/
 def IsAdjointSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (h : ℝ)
     (u : GridFn d) : Prop :=
   (∀ k, k ∉ intF Ω h → u k = 0) ∧
@@ -473,7 +473,7 @@ theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → 
   sorry
 
 /-- **Unique solvability of the adjoint scheme** (Lemma 4): for every `h > 0` and every `f`,
-the scheme (34) has exactly one solution. -/
+the scheme (33) has exactly one solution. -/
 theorem adjoint_wellposed {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
     (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) (f : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
     ∃ u : GridFn d, IsAdjointSolution Ω a f h u ∧

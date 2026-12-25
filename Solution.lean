@@ -122,7 +122,7 @@ theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → 
     (fun x hx => hb x hx i₀) f g hh
 
 /-- **Unique solvability of the adjoint scheme** (Lemma 4): for every `h > 0` and every `f`,
-the scheme (34) has exactly one solution. -/
+the scheme (33) has exactly one solution. -/
 theorem adjoint_wellposed {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
     (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) (f : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
     ∃ u : GridFn d, IsAdjointSolution Ω a f h u ∧

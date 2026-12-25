@@ -72,7 +72,7 @@ structure Admissible (C : Coeffs d) (x : Pt d) : Prop where
   diagDom : ∀ i, ∑ j ∈ univ.erase i, |C.a i j x| ≤ C.a i i x
   c_nonpos : C.c x ≤ 0
 
-/-- Matrix entries `L_h(x, y)` of the operator, see (32). -/
+/-- Matrix entries `L_h(x, y)` of the operator, see (31). -/
 def Lmat (C : Coeffs d) (h : ℝ) (k m : Node d) : ℝ := Lh C h (Pi.single m 1) k
 
 end DiscreteDefs
@@ -164,7 +164,7 @@ structure Thm3Hyp (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (lam 
     ∑ i, ∑ j, a i j x * ξ i * ξ j ≤ Lam * ∑ i, ξ i ^ 2
   diagDom : ∀ x ∈ Ω, ∀ i, ∑ j ∈ univ.erase i, |a i j x| ≤ a i i x
 
-/-- The adjoint scheme (34) on the concrete grid, with homogeneous boundary data. -/
+/-- The adjoint scheme (33) on the concrete grid, with homogeneous boundary data. -/
 def IsAdjointSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (h : ℝ)
     (u : GridFn d) : Prop :=
   (∀ k, k ∉ intF Ω h → u k = 0) ∧

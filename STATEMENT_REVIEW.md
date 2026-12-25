@@ -132,3 +132,14 @@ No error and no counterexample found.
 - `δ₀` is fixed in A2 but later taken small depending on `Ω`.
 - Proposition 3 assumes full ellipticity and `|b| ≤ B` but uses only
   `a₁₁ ≥ λ` and `|b₁| ≤ B`; `h ≤ h_Ω` is not needed for stability.
+
+# Note on manuscript versions
+
+Both rounds read the manuscript as it stood on 19 December 2026. The version
+of 20 December 2026 was compared with it mechanically. The statements of
+Theorems 1-3, Assumptions A1-A3, the definition of weak solution and the
+definition of the adjoint scheme are unchanged. The changes are in the
+exposition; in addition one displayed equation lost its number, so equation
+numbers from (29) onwards are one lower (the adjoint scheme is now (33)).
+Line numbers and the scheme number quoted in the reviews above refer to the
+earlier file.

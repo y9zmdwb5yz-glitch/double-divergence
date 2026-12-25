@@ -23,16 +23,18 @@ project:
 
 classification:
   arxiv: ["math.AP", "math.NA"]
-  msc2020: ["35J15", "65N06", "65N12", "35D30", "35B65", "68V20"]
+  msc2020: ["65N06", "65N12", "35J15", "35D30", "68V20"]
 
 sources:
   - title: "Numerical methods for elliptic equations in double-divergence form"
     authors:
       - "Edgard A. Pimentel"
+    id: "arXiv:2612.33532"
     type: "preprint"
+    location: "https://arxiv.org/abs/2612.33532"
     relationship: "formalizes"
     note: >-
-      Revised manuscript of December 2026. Theorems 1, 2 and 3 are formalized
+      Manuscript of 20 December 2026. Theorems 1, 2 and 3 are formalized
       conditionally on the classical results listed under status.scope.
     license: "unknown"
     author_endorsement: "participated"
@@ -173,7 +175,13 @@ review:
     statement. The gaps found are recorded under status.scope and
     fidelity.divergences, and the findings are summarised in
     STATEMENT_REVIEW.md. The audits read the statements by hand and did not
-    compile or run anything.
+    compile or run anything. Both audits used the manuscript as it stood on
+    19 December 2026. The version of 20 December was then compared with it
+    mechanically: the statements of Theorems 1-3, the assumptions and the
+    definitions of weak solution and of the adjoint scheme are unchanged;
+    the changes are in the exposition, and one displayed equation lost its
+    number, which shifts the equation numbers from (29) onwards by one. The
+    equation references in the Lean docstrings follow the later version.
     These audits are not a substitute for independent human review.
 
 alignment:
