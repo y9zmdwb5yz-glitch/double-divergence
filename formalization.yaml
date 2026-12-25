@@ -36,7 +36,7 @@ sources:
     note: >-
       Manuscript of 20 December 2026. Theorems 1, 2 and 3 are formalized
       conditionally on the classical results listed under status.scope.
-    license: "unknown"
+    license: "arXiv.org perpetual, non-exclusive license 1.0 (http://arxiv.org/licenses/nonexclusive-distrib/1.0/)"
     author_endorsement: "participated"
 
 related_formalizations: []
