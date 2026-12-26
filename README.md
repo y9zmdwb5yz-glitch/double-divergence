@@ -26,19 +26,20 @@ with Hölder-continuous coefficients.
 | Lean name | Paper |
 | --- | --- |
 | `theorem1_grid` | Theorem 1, first part: `‖u_h^ε − R_h u^ε‖_∞ ≤ C(ε) h` |
-| `scheme_wellposed` | Theorem 1, first part: unique solvability of the regularised scheme (unconditional) |
+| `scheme_wellposed` | Proposition 3: unique solvability of the scheme for an operator with pointwise coefficients; the regularised scheme of Theorem 1 is the case `regCoeffs a`, `a ∈ C²` |
 | `theorem1_limit` | Theorem 1, second part; Theorem 2, estimate (6); Proposition 7 |
-| `adjoint_wellposed` | Lemma 4: unique solvability of the adjoint scheme (unconditional) |
+| `adjoint_wellposed` | Lemma 4: unique solvability of the adjoint scheme, `f ∈ L¹(Ω)` |
 | `theorem3_rate` | Theorem 3, estimate (7): rate `h^α` for `f ∈ L¹(Ω)` |
 | `theorem3` | Theorem 3: convergence against continuous test functions |
-| `theorem3_weak` | Theorem 3: weak convergence in `L^{d/(d-1)}(Ω)` under discrete ABP |
+| `theorem3_weak` | Theorem 3: weak convergence in `L^{d/(d-1)}(Ω)` under discrete ABP, for `u` assumed in `L^{d/(d-1)}(Ω)` |
 
 The development uses no axioms beyond `propext`, `Classical.choice` and
 `Quot.sound`, and contains no `sorry`.
 
 ## What is and is not proved
 
-Apart from the two well-posedness theorems, the theorems are **conditional** on classical PDE results that are not in
+Apart from the two well-posedness theorems, which use no classical
+hypothesis, the theorems are **conditional** on classical PDE results that are not in
 Mathlib. These appear as explicit, named hypotheses and never as axioms:
 
 - Green's identity on `Ω` (`GreenIdentity`);
@@ -64,8 +65,18 @@ Known divergences from the paper:
   identification with the surface integral is not formalized.
 - Mollification is abstract: `RegFamily` assumes the properties of the
   regularised data (the estimate `|a^ε − a| ≤ [a]_{C^α} ε^α`, the convergences,
-  classical solvability) and does not derive them from a convolution or from
-  the sign condition of Assumption A2.
+  classical solvability) and does not derive them from a convolution.
+- `RegFamily` contains no sign condition. Where the paper uses `c^ε ≤ 0`
+  (solvability of the regularised problem, Lemma 3), the conclusions are
+  hypotheses of `RegFamily`. The condition `c ≤ 0` is assumed only in
+  `theorem1_grid` and `scheme_wellposed`, through `Admissible`, and is not
+  derived from the sign condition of Assumption A2.
+- In Theorem 3 the weak solution `u` is given: `theorem3_rate` and `theorem3`
+  assume it integrable, `theorem3_weak` assumes `u ∈ L^{d/(d-1)}(Ω)`.
+- In Mathlib, integrals of non-integrable functions and derivatives of
+  non-differentiable functions are `0`. The hypotheses exclude these defaults
+  where the paper's objects are meant. `adjoint_wellposed` assumes `f`
+  integrable for this reason, although its proof does not use it.
 - The constants `K` and `CW` of Theorem 2 are parameters.
 - `ℝ^d` carries the sup norm; test functions are `C²` on `ℝ^d`.
 - Lemma 2, Corollary 1, the rate `ε^{min(α,β)}` of Theorem 2 and the numerical

@@ -90,8 +90,10 @@ theorem theorem3 {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam L
       (𝓝 (∫ x in Ω, u x * θ x)) := by
   exact _root_.DoubleDiv.theorem3_L1 H hd hα hα1 hCs hS hf hu hweak hU hθ
 
-/-- **Theorem 3, second assertion, for `f ∈ L¹(Ω)`**: under the discrete ABP estimate,
-`U_h ⇀ u` weakly in `L^{d/(d-1)}(Ω)`. -/
+/-- **Theorem 3, last assertion, for `f ∈ L¹(Ω)`**: under the discrete ABP estimate,
+`U_h ⇀ u` weakly in `L^{d/(d-1)}(Ω)`. As in the statement of Theorem 3, the weak solution `u` is
+given and is assumed to belong to `L^{d/(d-1)}(Ω)` (hypothesis `hu`); this membership is not
+derived from the other hypotheses. -/
 theorem theorem3_weak {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
     (H : Thm3Hyp Ω a lam Lam) (hd : 1 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
     (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs)
@@ -105,28 +107,38 @@ theorem theorem3_weak {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {
       (𝓝 (∫ x in Ω, u x * θ x)) := by
   exact _root_.DoubleDiv.theorem3_weak_L1 H hd hα hα1 hCs hS hf hu hweak hU hC hABP hθ
 
-/-- **Unique solvability of the regularised scheme** (Theorem 1, first part; Proposition 3).
-Under the hypotheses on the matrix of `theorem1_grid`, for every mesh size `h > 0` and all data
-`f`, `g`, the scheme `L_h u_h = f` at the interior nodes, `u_h = g` at the boundary nodes, has a
-solution, and any two solutions agree at every node of `Ω`. -/
-theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → Fin d → Pt d → ℝ}
+/-- **Unique solvability of the scheme `L_h v_h = f`, `v_h = g`** (Proposition 3, last
+assertion), for a general operator `L_h` with coefficients `C = (A, b, c)` given pointwise: if on
+`Ω` the matrix is symmetric and diagonally dominant with `c ≤ 0` (`Admissible`), `a_{i₀i₀} ≥ λ`
+and `|b_{i₀}| ≤ B`, then for every mesh size `h > 0` and all data `f`, `g` the scheme has a
+solution, and any two solutions agree at every node of `Ω`. No regularity of the coefficients
+is assumed: the scheme uses only their values at the nodes.
+
+The regularised scheme of Theorem 1 is the case `C = regCoeffs a`, with `a` (the mollified
+matrix `A^ε`) symmetric and of class `C²`, as in `theorem1_grid`; for such `a`, `regCoeffs a`
+are the coefficients of the classical expansion of `∂²_{ij}(a_{ij} u)`. -/
+theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) (C : Coeffs d)
     {lam B : ℝ} {i₀ : Fin d} (hlam : 0 < lam) (hB : 0 ≤ B)
-    (hadm : ∀ x ∈ Ω, Admissible (regCoeffs a) x) (hell : ∀ x ∈ Ω, lam ≤ a i₀ i₀ x)
-    (hb : ∀ x ∈ Ω, ∀ i, |(regCoeffs a).b i x| ≤ B) (f g : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
-    ∃ uh : GridFn d, (∀ k ∈ intF Ω h, Lh (regCoeffs a) h uh k = f (pos h k)) ∧
+    (hadm : ∀ x ∈ Ω, Admissible C x) (hell : ∀ x ∈ Ω, lam ≤ C.a i₀ i₀ x)
+    (hb : ∀ x ∈ Ω, |C.b i₀ x| ≤ B) (f g : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
+    ∃ uh : GridFn d, (∀ k ∈ intF Ω h, Lh C h uh k = f (pos h k)) ∧
       (∀ k ∈ nodesF Ω h, k ∉ intF Ω h → uh k = g (pos h k)) ∧
-      ∀ wh : GridFn d, (∀ k ∈ intF Ω h, Lh (regCoeffs a) h wh k = f (pos h k)) →
+      ∀ wh : GridFn d, (∀ k ∈ intF Ω h, Lh C h wh k = f (pos h k)) →
         (∀ k ∈ nodesF Ω h, k ∉ intF Ω h → wh k = g (pos h k)) →
         ∀ k ∈ nodesF Ω h, wh k = uh k := by
-  exact _root_.DoubleDiv.exists_unique_scheme_solution hΩb (regCoeffs a) hlam hB hadm hell
-    (fun x hx => hb x hx i₀) f g hh
+  exact _root_.DoubleDiv.exists_unique_scheme_solution hΩb C hlam hB hadm hell hb f g hh
 
-/-- **Unique solvability of the adjoint scheme** (Lemma 4): for every `h > 0` and every `f`,
-the scheme (33) has exactly one solution. -/
+/-- **Unique solvability of the adjoint scheme** (Lemma 4, first assertion): for `f ∈ L¹(Ω)`
+and every `h > 0`, the scheme (33) has exactly one solution. Integrability of `f` makes the cell
+averages `f_h` ordinary integrals. (The hypothesis is not used by the proof: for a source that is
+not integrable on a cell, Lean's integral is `0` by convention, and the same argument gives
+unique solvability for that right-hand side; this is not a statement about the paper's scheme.) -/
 theorem adjoint_wellposed {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
-    (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) (f : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
+    (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) {f : Pt d → ℝ} (hf : IntegrableOn f Ω)
+    {h : ℝ} (hh : 0 < h) :
     ∃ u : GridFn d, IsAdjointSolution Ω a f h u ∧
       ∀ u' : GridFn d, IsAdjointSolution Ω a f h u' → u' = u := by
+  have _ := hf
   exact _root_.DoubleDiv.exists_unique_adjointSolution H hd f hh
 
 end Main

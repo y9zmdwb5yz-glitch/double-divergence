@@ -106,8 +106,10 @@ No error and no counterexample found.
 - Infinite node sets cannot occur for bounded `Ω`, so the "empty if infinite"
   convention never triggers.
 - `a_ij = 0`, `b_i = 0`, `N = 0`, `CW = 0`, `K < 0`: consistent or excluded.
-- Non-integrable data and the "integral is zero" convention: every integrand
-  that is used is integrable under the hypotheses.
+- Non-integrable data and the "integral is zero" convention: the reviewer
+  recorded that every integrand used is integrable under the hypotheses.
+  **This was wrong for `adjoint_wellposed`**, which at the time took an
+  arbitrary `f`; see the corrections below.
 - Irregular domains make `SchauderEstimate` false, so Theorem 3 is vacuous
   there, not false. At `α = 1` it is likewise vacuous in general.
 
@@ -143,3 +145,32 @@ exposition; in addition one displayed equation lost its number, so equation
 numbers from (29) onwards are one lower (the adjoint scheme is now (33)).
 Line numbers and the scheme number quoted in the reviews above refer to the
 earlier file.
+
+# Corrections after Palomar's automated review (26 December 2026)
+
+Palomar's review of a first submission identified points that the two rounds
+above missed or misstated. They are recorded here so that the audit is not
+read as stronger than it was.
+
+1. **`adjoint_wellposed`.** As reviewed above it was stated for every `f`.
+   Its hypotheses did not guarantee that `f` is integrable on the cells, and
+   for a non-integrable source Lean's cell integral is `0` by convention.
+   Round 2's statement that the integrands are integrable under the
+   hypotheses was incorrect for this theorem. The theorem now assumes
+   `IntegrableOn f Ω`; its docstring says that the proof does not use this.
+2. **`scheme_wellposed`.** As reviewed above it used `regCoeffs a` with no
+   differentiability hypothesis on `a`. Round 2 noted that without
+   smoothness `regCoeffs a` contains default derivatives, but treated this
+   as harmless and still called the theorem faithful to the regularised
+   scheme. That overstated it: for non-smooth `a` the stencil is not the
+   classical expansion. The theorem is now stated for a general operator
+   with pointwise coefficients (Proposition 3), and the regularised scheme
+   is identified as the case `regCoeffs a` with `a ∈ C²`.
+3. **`theorem3_weak`.** The theorem assumes `u ∈ L^{d/(d-1)}(Ω)`. The
+   reviews described the weak solution only as "given". The docstring and
+   the metadata now state the membership hypothesis.
+4. **Sign condition.** The metadata listed `c^ε ≤ 0` among the hypotheses of
+   `RegFamily`. It is not one: `c ≤ 0` is assumed only in `theorem1_grid`
+   and `scheme_wellposed`, through `Admissible`.
+
+The two rounds above have not been repeated on the changed statements.

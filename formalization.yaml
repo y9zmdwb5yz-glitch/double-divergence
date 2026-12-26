@@ -44,15 +44,19 @@ related_formalizations: []
 status:
   scope: >-
     Formalized: Theorem 1, first part (first-order convergence of the
-    regularised scheme for fixed epsilon; theorem1_grid) and unique
-    solvability of that scheme (scheme_wellposed, unconditional); unique
-    solvability of the adjoint scheme (adjoint_wellposed, Lemma 4,
-    unconditional); Theorem 1, second
+    regularised scheme for fixed epsilon; theorem1_grid); unique solvability
+    of the scheme for a general operator with coefficients given pointwise
+    (scheme_wellposed, Proposition 3; the regularised scheme is the case of
+    the coefficients regCoeffs a of a C^2 matrix a, as in theorem1_grid);
+    unique solvability of the adjoint scheme for integrable f
+    (adjoint_wellposed, Lemma 4); these two use no classical hypothesis;
+    Theorem 1, second
     part, with estimate (6) of Theorem 2, uniqueness (Lemma 1) and the locally
     uniform convergence of Proposition 7 (theorem1_limit); Theorem 3 for
     integrable f: the rate (7) (theorem3_rate), convergence against continuous
     test functions (theorem3) and weak convergence under the discrete ABP
-    estimate (theorem3_weak). Proved inside the development: consistency of
+    estimate, for a weak solution assumed to belong to L^{d/(d-1)}
+    (theorem3_weak). Proved inside the development: consistency of
     the stencils, the discrete maximum principle and barrier stability
     estimate, the discrete duality and l^1 bound for the adjoint scheme, the
     duality argument for the epsilon-rate, and the Arzelà-Ascoli step.
@@ -62,13 +66,20 @@ status:
     theory for the direct problem; the discrete ABP estimate (also an
     assumption in the paper). The properties of the mollified data (the
     estimate |a^eps - a| <= [a] eps^alpha, the convergences of f^eps and
-    g^eps, classical solvability of the regularised problem, and that the
-    sign condition of Assumption A2 gives c^eps <= 0) are hypotheses of the
-    structure RegFamily and are not derived from a convolution. The compared
+    g^eps, and classical solvability of the regularised problem) are
+    hypotheses of the structure RegFamily and are not derived from a
+    convolution. RegFamily contains no sign condition, and theorem1_limit
+    does not assume one: where the paper uses c^eps <= 0 (solvability of the
+    regularised problem, Lemma 3), the conclusions enter RegFamily as
+    hypotheses. The condition c <= 0 is a hypothesis only of theorem1_grid
+    and scheme_wellposed, through Admissible, and it is not derived from the
+    sign condition of Assumption A2. The compared
     theorems do not assert existence and C^{4,alpha} regularity of the
     regularised solutions, the clause "f = 0 implies u continuous up to the
     boundary with u = g", or the explicit formula for C(epsilon). In Theorem 3
-    the weak solution u is given, as in the paper's statement; its existence
+    the weak solution u is given, as in the paper's statement: theorem3_rate
+    and theorem3 assume u integrable, and theorem3_weak assumes u in
+    L^{d/(d-1)}; this membership is not derived. Its existence
     and uniqueness in that setting, the l^1 and l^{d/(d-1)} bounds of Lemma 4
     and the stability estimate of Proposition 3 are not among the compared
     statements. Lemma 2,
@@ -144,7 +155,17 @@ fidelity:
     family, not Proposition 1 itself. (10) The dependence of the constants on
     the data (d, alpha, lambda, Lambda, [a], Omega) is not expressed.
     (8) theorem1_grid assumes u in C^3(R^d) and g in C^1(R^d) and states the
-    hypotheses on the mollified matrix directly.
+    hypotheses on the mollified matrix directly. (11) In Mathlib the integral
+    of a non-integrable function and the derivative of a non-differentiable
+    function are 0. The hypotheses exclude these defaults where the paper's
+    objects are meant (C^2 matrix in theorem1_grid, C^2 data in RegFamily,
+    integrable f in adjoint_wellposed and in the Theorem 3 statements,
+    u integrable or in L^{d/(d-1)}). adjoint_wellposed does not use its
+    integrability hypothesis: the proof also gives unique solvability, with
+    right-hand side 0 on the affected cells, when f is not integrable there.
+    scheme_wellposed is stated for arbitrary pointwise coefficients and so
+    involves no derivative. Thm3Hyp does not assume measurability of the
+    matrix a; in the intended setting a is continuous.
 
 review:
   status: "self-assessed"
@@ -182,6 +203,17 @@ review:
     the changes are in the exposition, and one displayed equation lost its
     number, which shifts the equation numbers from (29) onwards by one. The
     equation references in the Lean docstrings follow the later version.
+    Palomar's automated review of a first submission (26 December 2026)
+    then found three points that these audits had missed or misstated:
+    adjoint_wellposed was stated for arbitrary f, for which the cell
+    averages can be Lean's default value 0 (the third audit had wrongly
+    recorded that the hypotheses guarantee integrability); scheme_wellposed
+    used regCoeffs without a differentiability hypothesis, so its stencil
+    could involve default derivatives; and the L^{d/(d-1)} membership
+    assumed in theorem3_weak, and the place of the sign condition, were not
+    described accurately. In response adjoint_wellposed now assumes f
+    integrable, scheme_wellposed is stated for a general operator with
+    pointwise coefficients, and the documentation was corrected.
     These audits are not a substitute for independent human review.
 
 alignment:
@@ -196,12 +228,12 @@ alignment:
       lean: "DoubleDiv.Main.scheme_wellposed"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional; hypotheses on the mollified matrix stated directly; uniqueness at the nodes of the domain."
+      note: "No classical hypothesis. Stated for a general operator with pointwise coefficients; the regularised scheme is the case regCoeffs a with a of class C^2. Uniqueness at the nodes of the domain."
     - source: "Lemma 4 (unique solvability of the adjoint scheme)"
       lean: "DoubleDiv.Main.adjoint_wellposed"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional."
+      note: "No classical hypothesis. Assumes f integrable on the domain, so that the cell averages are ordinary integrals."
     - source: "Theorem 1 (second part), Theorem 2 estimate (6), Proposition 7"
       lean: "DoubleDiv.Main.theorem1_limit"
       module: "Challenge"
@@ -221,6 +253,6 @@ alignment:
       lean: "DoubleDiv.Main.theorem3_weak"
       module: "Challenge"
       status: "partial"
-      note: "Conditional on SchauderEstimate and the discrete ABP estimate, as in the paper."
+      note: "Conditional on SchauderEstimate and the discrete ABP estimate, as in the paper. The weak solution u is assumed to belong to L^{d/(d-1)}; this is not derived."
 
 acknowledgements: "Lean 4 and Mathlib; the Palomar template."

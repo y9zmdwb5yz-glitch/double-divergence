@@ -29,12 +29,15 @@ Equation numbers in the docstrings refer to that manuscript.
 * `theorem1_limit`: existence and uniqueness of the weak solution, the `L^{d/(d-1)}` rate and
   locally uniform convergence `u^ε → u` (Theorem 1, second part; Theorem 2, estimate (6);
   Proposition 7).
-* `scheme_wellposed`, `adjoint_wellposed`: unique solvability of the regularised scheme
-  (Theorem 1, Proposition 3) and of the adjoint scheme (Lemma 4). These two are unconditional.
+* `scheme_wellposed`: unique solvability of the scheme for a general operator with pointwise
+  coefficients (Proposition 3); the regularised scheme of Theorem 1 is the case of the
+  coefficients `regCoeffs a` of a `C²` matrix `a`.
+* `adjoint_wellposed`: unique solvability of the adjoint scheme for `f ∈ L¹(Ω)` (Lemma 4).
+  These two use no classical hypothesis.
 * `theorem3_rate`: the rate `h^α` for the adjoint scheme, `f ∈ L¹(Ω)` (Theorem 3, estimate (7)).
 * `theorem3`: convergence against continuous test functions (Theorem 3, first assertion).
-* `theorem3_weak`: weak convergence in `L^{d/(d-1)}(Ω)` under the discrete ABP estimate
-  (Theorem 3, last assertion).
+* `theorem3_weak`: weak convergence in `L^{d/(d-1)}(Ω)` under the discrete ABP estimate, for a
+  weak solution `u` assumed to lie in `L^{d/(d-1)}(Ω)` (Theorem 3, last assertion).
 
 ## Hypotheses standing for classical results
 
@@ -50,7 +53,18 @@ as explicit hypotheses:
 
 `RegFamily` also takes as hypotheses the properties of the mollified data (the estimate
 `|a^ε - a| ≤ Aε`, the convergences, and that `u^ε` is a classical solution); they are not derived
-here from a convolution or from the sign condition of Assumption A2.
+here from a convolution. `RegFamily` contains no sign condition: the paper uses `c^ε ≤ 0` for
+the solvability of the regularised problem and for Lemma 3, and both enter `RegFamily` as
+hypotheses (`uε_eq`, `uε_bound`). The condition `c ≤ 0` itself is a hypothesis only of
+`theorem1_grid` and `scheme_wellposed`, through `Admissible`.
+
+## Lean conventions for undefined quantities
+
+In Mathlib the integral of a non-integrable function and the derivative of a non-differentiable
+function are `0`. The hypotheses of the compared theorems exclude these defaults where the
+paper's objects are meant: `theorem1_grid` assumes `a ∈ C²` and `u ∈ C³`, `RegFamily` assumes
+`C²` regularised data and integrable sources, and the Theorem 3 statements and
+`adjoint_wellposed` assume `f` integrable and `u` integrable or in `L^{d/(d-1)}`.
 -/
 
 noncomputable section
@@ -442,8 +456,10 @@ theorem theorem3 {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam L
       (𝓝 (∫ x in Ω, u x * θ x)) := by
   sorry
 
-/-- **Theorem 3, second assertion, for `f ∈ L¹(Ω)`**: under the discrete ABP estimate,
-`U_h ⇀ u` weakly in `L^{d/(d-1)}(Ω)`. -/
+/-- **Theorem 3, last assertion, for `f ∈ L¹(Ω)`**: under the discrete ABP estimate,
+`U_h ⇀ u` weakly in `L^{d/(d-1)}(Ω)`. As in the statement of Theorem 3, the weak solution `u` is
+given and is assumed to belong to `L^{d/(d-1)}(Ω)` (hypothesis `hu`); this membership is not
+derived from the other hypotheses. -/
 theorem theorem3_weak {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
     (H : Thm3Hyp Ω a lam Lam) (hd : 1 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
     (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs)
@@ -457,25 +473,35 @@ theorem theorem3_weak {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {
       (𝓝 (∫ x in Ω, u x * θ x)) := by
   sorry
 
-/-- **Unique solvability of the regularised scheme** (Theorem 1, first part; Proposition 3).
-Under the hypotheses on the matrix of `theorem1_grid`, for every mesh size `h > 0` and all data
-`f`, `g`, the scheme `L_h u_h = f` at the interior nodes, `u_h = g` at the boundary nodes, has a
-solution, and any two solutions agree at every node of `Ω`. -/
-theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → Fin d → Pt d → ℝ}
+/-- **Unique solvability of the scheme `L_h v_h = f`, `v_h = g`** (Proposition 3, last
+assertion), for a general operator `L_h` with coefficients `C = (A, b, c)` given pointwise: if on
+`Ω` the matrix is symmetric and diagonally dominant with `c ≤ 0` (`Admissible`), `a_{i₀i₀} ≥ λ`
+and `|b_{i₀}| ≤ B`, then for every mesh size `h > 0` and all data `f`, `g` the scheme has a
+solution, and any two solutions agree at every node of `Ω`. No regularity of the coefficients
+is assumed: the scheme uses only their values at the nodes.
+
+The regularised scheme of Theorem 1 is the case `C = regCoeffs a`, with `a` (the mollified
+matrix `A^ε`) symmetric and of class `C²`, as in `theorem1_grid`; for such `a`, `regCoeffs a`
+are the coefficients of the classical expansion of `∂²_{ij}(a_{ij} u)`. -/
+theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) (C : Coeffs d)
     {lam B : ℝ} {i₀ : Fin d} (hlam : 0 < lam) (hB : 0 ≤ B)
-    (hadm : ∀ x ∈ Ω, Admissible (regCoeffs a) x) (hell : ∀ x ∈ Ω, lam ≤ a i₀ i₀ x)
-    (hb : ∀ x ∈ Ω, ∀ i, |(regCoeffs a).b i x| ≤ B) (f g : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
-    ∃ uh : GridFn d, (∀ k ∈ intF Ω h, Lh (regCoeffs a) h uh k = f (pos h k)) ∧
+    (hadm : ∀ x ∈ Ω, Admissible C x) (hell : ∀ x ∈ Ω, lam ≤ C.a i₀ i₀ x)
+    (hb : ∀ x ∈ Ω, |C.b i₀ x| ≤ B) (f g : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
+    ∃ uh : GridFn d, (∀ k ∈ intF Ω h, Lh C h uh k = f (pos h k)) ∧
       (∀ k ∈ nodesF Ω h, k ∉ intF Ω h → uh k = g (pos h k)) ∧
-      ∀ wh : GridFn d, (∀ k ∈ intF Ω h, Lh (regCoeffs a) h wh k = f (pos h k)) →
+      ∀ wh : GridFn d, (∀ k ∈ intF Ω h, Lh C h wh k = f (pos h k)) →
         (∀ k ∈ nodesF Ω h, k ∉ intF Ω h → wh k = g (pos h k)) →
         ∀ k ∈ nodesF Ω h, wh k = uh k := by
   sorry
 
-/-- **Unique solvability of the adjoint scheme** (Lemma 4): for every `h > 0` and every `f`,
-the scheme (33) has exactly one solution. -/
+/-- **Unique solvability of the adjoint scheme** (Lemma 4, first assertion): for `f ∈ L¹(Ω)`
+and every `h > 0`, the scheme (33) has exactly one solution. Integrability of `f` makes the cell
+averages `f_h` ordinary integrals. (The hypothesis is not used by the proof: for a source that is
+not integrable on a cell, Lean's integral is `0` by convention, and the same argument gives
+unique solvability for that right-hand side; this is not a statement about the paper's scheme.) -/
 theorem adjoint_wellposed {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
-    (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) (f : Pt d → ℝ) {h : ℝ} (hh : 0 < h) :
+    (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) {f : Pt d → ℝ} (hf : IntegrableOn f Ω)
+    {h : ℝ} (hh : 0 < h) :
     ∃ u : GridFn d, IsAdjointSolution Ω a f h u ∧
       ∀ u' : GridFn d, IsAdjointSolution Ω a f h u' → u' = u := by
   sorry
