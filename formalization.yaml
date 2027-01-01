@@ -7,14 +7,17 @@ project:
     Convergence of two finite-difference schemes for the Dirichlet problem for
     the double-divergence equation ∂ᵢⱼ(aᵢⱼu) = f with Hölder-continuous
     coefficients. For a regularised (mollified) scheme: a first-order error
-    estimate on the grid for fixed regularisation parameter, and existence,
-    uniqueness and an explicit convergence rate in L^{d/(d−1)} for the weak
-    solution as the parameter vanishes. For a mollification-free adjoint
-    scheme: convergence against continuous test functions with rate h^α
-    against Hölder test functions for integrable data, and weak convergence in
-    L^{d/(d−1)} under a discrete Aleksandrov–Bakelman–Pucci estimate. The
-    classical PDE inputs (Green's identity, Schauder and W^{2,d} theory for
-    the direct problem, interior Hölder estimates) are explicit hypotheses.
+    estimate on the grid for fixed regularisation parameter; and, for an
+    abstract family of regularised problems, existence and uniqueness of the
+    weak solution with an L^p estimate for the regularisation error in terms
+    of the errors in the data (the paper's case is p = d/(d−1)). For a
+    mollification-free adjoint scheme: convergence against continuous test
+    functions with rate h^α against Hölder test functions for integrable
+    data, and weak convergence in L^{d/(d−1)} under a discrete
+    Aleksandrov–Bakelman–Pucci estimate. The classical PDE inputs (Green's
+    identity, Schauder and W^{2,d} theory for the direct problem, interior
+    Hölder estimates) and the properties of the mollified data are explicit
+    hypotheses.
   authors:
     - "Edgard A. Pimentel"
   license: "Apache-2.0"
@@ -50,7 +53,8 @@ status:
     the coefficients regCoeffs a of a C^2 matrix a, as in theorem1_grid);
     unique solvability of the adjoint scheme for integrable f
     (adjoint_wellposed, Lemma 4); these two use no classical hypothesis;
-    Theorem 1, second
+    integrability of the integrands of the two weak formulations
+    (weak_pairing_integrable, weakD_pairing_integrable); Theorem 1, second
     part, with estimate (6) of Theorem 2, uniqueness (Lemma 1) and the locally
     uniform convergence of Proposition 7 (theorem1_limit); Theorem 3 for
     integrable f: the rate (7) (theorem3_rate), convergence against continuous
@@ -59,13 +63,15 @@ status:
     (theorem3_weak). Proved inside the development: consistency of
     the stencils, the discrete maximum principle and barrier stability
     estimate, the discrete duality and l^1 bound for the adjoint scheme, the
-    duality argument for the epsilon-rate, and the Arzelà-Ascoli step.
+    duality argument for the epsilon-rate, and the passage from L^1 convergence
+    and uniform interior Hölder bounds to locally uniform convergence.
     Not formalized, and entering as explicit hypotheses: Green's identity on
     the domain; solvability of the direct problem with W^{2,d}, ABP and trace
     estimates; the uniform interior Hölder estimate (Proposition 1); Schauder
     theory for the direct problem; the discrete ABP estimate (also an
     assumption in the paper). The properties of the mollified data (the
-    estimate |a^eps - a| <= [a] eps^alpha, the convergences of f^eps and
+    estimate |a^eps_ij - a_ij| <= Aeps with Aeps tending to zero,
+    convergence of f^eps and
     g^eps, and classical solvability of the regularised problem) are
     hypotheses of the structure RegFamily and are not derived from a
     convolution. RegFamily contains no sign condition, and theorem1_limit
@@ -164,8 +170,24 @@ fidelity:
     integrability hypothesis: the proof also gives unique solvability, with
     right-hand side 0 on the affected cells, when f is not integrable there.
     scheme_wellposed is stated for arbitrary pointwise coefficients and so
-    involves no derivative. Thm3Hyp does not assume measurability of the
-    matrix a; in the intended setting a is continuous.
+    involves no derivative. For the weak formulation of Theorem 3, Thm3Hyp
+    assumes the matrix a continuous in the domain, and the compared theorem
+    weak_pairing_integrable proves that u a_ij d_ij phi and f phi are
+    integrable for all integrable u, f and every C^2 test function, so that
+    the identity in IsWeakSolution is the usual one under the hypotheses of
+    theorem3_rate, theorem3 and theorem3_weak; weakD_pairing_integrable
+    proves the same for IsWeakSolutionD and a RegFamily. The library module
+    DoubleDiv.WeakForm (not among the compared statements) derives the
+    equivalence of each predicate with the identity plus integrability of
+    both volume integrands, under the hypotheses of the main theorems. The
+    predicates alone, for a non-measurable matrix or a non-integrable u, do not exclude
+    the default. For the remaining integrals in the statements (of C^2
+    functions on the bounded domain, of L^p functions against bounded or
+    dual-exponent functions) integrability is argued in the header of
+    Challenge.lean and is not a separate compared theorem.
+    (12) Of the Hölder continuity of the matrix in Theorem 3, Thm3Hyp keeps
+    continuity in the domain; the Hölder regularity enters only through
+    SchauderEstimate.
 
 review:
   status: "self-assessed"
@@ -173,9 +195,9 @@ review:
     - "Edgard A. Pimentel"
   notes: >-
     The author of the paper compared the Lean statements with the manuscript;
-    no other person has reviewed them. Two AI-generated statement audits were
-    made. The first, of an earlier version, identified gaps that led to the
-    revised statements. The second (20 December 2026, Claude Fable 5.2, run
+    no other person has reviewed them. Earlier feedback led to revised
+    statements. STATEMENT_REVIEW.md records two AI-generated audits. The
+    five-statement audit (20 December 2026, Claude Fable 5.2, run
     as a separate agent that had not seen how the Lean code was written and
     was instructed to disregard docstrings) compared every definition,
     hypothesis and conclusion of Challenge.lean with the revised manuscript.
@@ -183,7 +205,7 @@ review:
     classified the five theorems then compared as faithful conditionally on
     the listed hypotheses; its main finding, that unique solvability of the
     schemes was not among the compared statements, led to the addition of
-    scheme_wellposed and adjoint_wellposed. The third (same date and model,
+    scheme_wellposed and adjoint_wellposed. The seven-statement audit (same date and model,
     again a separate agent with no knowledge of the earlier audits or of the
     development) reviewed all seven statements adversarially: besides the
     term-by-term comparison it searched for counterexamples in degenerate
@@ -191,9 +213,9 @@ review:
     non-integrable data) and for jointly unsatisfiable hypotheses. It
     reported no error and no counterexample, classified the two
     well-posedness theorems as faithful and the other five as faithful
-    conditionally, and noted that existence and uniqueness of the weak
-    solution in the setting of Theorem 3 is assumed, as in the paper's
-    statement. The gaps found are recorded under status.scope and
+    conditionally, and noted that the three Theorem 3 results take a weak
+    solution as input. They impose no uniqueness premise.
+    The gaps found are recorded under status.scope and
     fidelity.divergences, and the findings are summarised in
     STATEMENT_REVIEW.md. The audits read the statements by hand and did not
     compile or run anything. Both audits used the manuscript as it stood on
@@ -206,7 +228,7 @@ review:
     Palomar's automated review of a first submission (26 December 2026)
     then found three points that these audits had missed or misstated:
     adjoint_wellposed was stated for arbitrary f, for which the cell
-    averages can be Lean's default value 0 (the third audit had wrongly
+    averages can be Lean's default value 0 (the seven-statement audit had wrongly
     recorded that the hypotheses guarantee integrability); scheme_wellposed
     used regCoeffs without a differentiability hypothesis, so its stencil
     could involve default derivatives; and the L^{d/(d-1)} membership
@@ -214,6 +236,26 @@ review:
     described accurately. In response adjoint_wellposed now assumes f
     integrable, scheme_wellposed is stated for a general operator with
     pointwise coefficients, and the documentation was corrected.
+    Palomar's automated review of the corrected submission (1 January 2027)
+    found one further point: Thm3Hyp gave bounds on the matrix a but no
+    measurability, so the integrand of the weak formulation in Theorem 3 was
+    not shown to be integrable for every admissible test function, contrary
+    to what the documentation said. In response Thm3Hyp now includes the
+    continuity of a in the domain, and the integrability is proved in Lean
+    (weak_pairing_integrable, a compared theorem). In the same revision the
+    author's assistant re-read every compared statement for the same kind
+    of gap: the corresponding fact for theorem1_limit was added as
+    weakD_pairing_integrable, and the docstrings of theorem1_limit and
+    theorem3_rate, which had described the paper's exponents and Hölder
+    norm where the Lean statements have a general conjugate pair and a
+    bound N, were corrected. A further documentation review supplied by the
+    author (1 January 2027) corrected three descriptions: the bound N in
+    theorem3_rate is any upper bound and is not in general comparable to
+    the Hölder norm; the regularisation error Aeps is an abstract quantity
+    tending to zero, not the paper's particular value; and the locally
+    uniform convergence is proved by a quantitative argument from L^1
+    convergence and uniform interior Hölder bounds, not by Arzelà-Ascoli.
+    The equivalences in DoubleDiv.WeakForm come from the same review.
     These audits are not a substitute for independent human review.
 
 alignment:
@@ -238,12 +280,22 @@ alignment:
       lean: "DoubleDiv.Main.theorem1_limit"
       module: "Challenge"
       status: "partial"
-      note: "Conditional on RegFamily and on the uniform interior Hölder estimate."
+      note: "Conditional on RegFamily and on a uniform local Hölder bound for the regularised solutions. Stated for any conjugate pair p, q and abstract error parameters; the paper's statement is the case p = d/(d-1), q = d."
+    - source: "Definition 1(b), for the setting of Theorem 3"
+      lean: "DoubleDiv.Main.weak_pairing_integrable"
+      module: "Challenge"
+      status: "proved"
+      note: "Auxiliary: under Thm3Hyp both integrands of the weak formulation are integrable for all integrable u, f and every C^2 test function. No classical hypothesis."
+    - source: "Definition 1(b), for the setting of Theorems 1 and 2"
+      lean: "DoubleDiv.Main.weakD_pairing_integrable"
+      module: "Challenge"
+      status: "proved"
+      note: "The statement takes a RegFamily. The proof uses only openness, boundedness, coefficient continuity and bounds, and source integrability from that family. It covers every integrable function and every C^2 test."
     - source: "Theorem 3, estimate (7)"
       lean: "DoubleDiv.Main.theorem3_rate"
       module: "Challenge"
       status: "partial"
-      note: "Conditional on SchauderEstimate."
+      note: "Conditional on SchauderEstimate. The Hölder norm of the test function is replaced by a bound N on its supremum and Hölder seminorm."
     - source: "Theorem 3, first assertion"
       lean: "DoubleDiv.Main.theorem3"
       module: "Challenge"

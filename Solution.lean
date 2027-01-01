@@ -23,7 +23,7 @@ open Set Filter Topology Metric MeasureTheory Bornology Finset
 open scoped ENNReal
 
 /-- **Theorem 1, first part.** Let `a` (the mollified matrix `A^ε`) be `C²`, symmetric,
-diagonally dominant, with `a_{i₀i₀} ≥ λ`, `∑ ∂²_{ij} a_{ij} ≤ 0` (these are in `Admissible`) and
+diagonally dominant, with `a_{i₀i₀} ≥ λ` (`hell`), `∑ ∂²_{ij} a_{ij} ≤ 0` (in `Admissible`) and
 bounded `a`, `b = 2 div a` on `Ω`. If `u ∈ C³` solves the double-divergence equation
 `∂²_{ij}(a_{ij} u) = f` in `Ω` with `u = g` on `∂Ω`, `g ∈ C¹`, then the solution of the scheme for
 the expanded operator satisfies `|u_h - R_h u| ≤ C h` at every node, for `0 < h ≤ 1`. -/
@@ -40,13 +40,17 @@ theorem theorem1_grid {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → Fin
       ∀ k ∈ nodesF Ω h, |uh k - u (pos h k)| ≤ Cst * h := by
   exact _root_.DoubleDiv.theorem1_grid hΩb hlam hB ha2 hsymm hadm hell ha hb hu hg hug heq
 
-/-- **Theorem 1 (second part), Theorem 2 (estimate (6)) and Proposition 7.** For a regularised
-family, and under the uniform interior Hölder estimate of Proposition 1 for the `u^ε`, there is
-one function `u`, continuous in `Ω`, such that:
-* `u ∈ L^{d/(d-1)}(Ω)` is a weak solution of the Dirichlet problem with boundary term `B`;
+/-- **Theorem 1 (second part), Theorem 2 (estimate (6)) and Proposition 7**, in abstract form.
+For a regularised family `RegFamily … p q …`, with `p`, `q` any conjugate pair, and under a
+uniform Hölder bound for the `u^ε` near each compact subset of `Ω` (hypothesis `hHol`; in the
+paper it follows from Proposition 1), there is one function `u`, continuous in `Ω`, such that:
+* `u ∈ L^p(Ω)` is a weak solution of the Dirichlet problem with boundary term `B`;
 * every integrable weak solution equals `u` almost everywhere (Lemma 1);
-* `‖u^ε - u‖_{L^{d/(d-1)}(Ω)} ≤ R(ε)` (Theorem 2);
-* `u^ε → u` uniformly on every compact subset of `Ω`. -/
+* `‖u^ε - u‖_{L^p(Ω)} ≤ R(ε)`, with `R(ε) = rate …` built from the parameters `Aε`, `δg`, `K`, `CW`
+  of the family;
+* `u^ε → u` uniformly on every compact subset of `Ω`.
+The statements of the paper are the case `p = d/(d-1)`, `q = d`, with the values of `Aε`, `δg`,
+`K` given in the docstring of `RegFamily`; those values are not imposed by the hypotheses. -/
 theorem theorem1_limit {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt d → ℝ}
     {aε : ℝ → Fin d → Fin d → Pt d → ℝ} {f : Pt d → ℝ} {fε : ℝ → Pt d → ℝ}
     {g : Pt d → ℝ} {gε uε : ℝ → Pt d → ℝ} {B : (Pt d → ℝ) → ℝ}
@@ -65,8 +69,11 @@ theorem theorem1_limit {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ x ∈ Kc, |uε ε x - u x| < η := by
   exact _root_.DoubleDiv.theorem1_limit_revised H hα hHol
 
-/-- **Theorem 3, the rate (7).** There is `C`, independent of `f`, `u`, `ψ` and `h`, such that
-`|h^d ∑_{N_h} u_h ψ - ∫_Ω u ψ| ≤ C h^α ‖f‖_{L¹(Ω)} ‖ψ‖_{C^α(Ω̄)}` for `0 < h ≤ 1`. -/
+/-- **Theorem 3, the rate (7).** There is `C`, independent of `f`, `u`, `ψ`, `N` and `h`, such
+that `|h^d ∑_{N_h} u_h ψ - ∫_Ω u ψ| ≤ C h^α ‖f‖_{L¹(Ω)} N` for `0 < h ≤ 1`, for every integrable
+`f`, every integrable weak solution `u`, and every `ψ`, `N` with `HolderBound Ω α N ψ` (that is,
+`|ψ| ≤ N` and `[ψ]_{C^α} ≤ N` on `Ω̄`, in the sup metric). Any such `N` works.
+Taking `N = ‖ψ‖∞ + [ψ]_{C^α}` gives the estimate with the usual sum norm in this metric. -/
 theorem theorem3_rate {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
     (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
     (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs) :
@@ -129,7 +136,9 @@ theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) (C : Coeffs d)
   exact _root_.DoubleDiv.exists_unique_scheme_solution hΩb C hlam hB hadm hell hb f g hh
 
 /-- **Unique solvability of the adjoint scheme** (Lemma 4, first assertion): for `f ∈ L¹(Ω)`
-and every `h > 0`, the scheme (33) has exactly one solution. Integrability of `f` makes the cell
+and every `h > 0`, the scheme (33) has exactly one solution under `Thm3Hyp`. Its continuity
+field is shared with the convergence results. The solvability argument uses only pointwise
+coefficient conditions. Integrability of `f` makes the cell
 averages `f_h` ordinary integrals. (The hypothesis is not used by the proof: for a source that is
 not integrable on a cell, Lean's integral is `0` by convention, and the same argument gives
 unique solvability for that right-hand side; this is not a statement about the paper's scheme.) -/
@@ -140,6 +149,36 @@ theorem adjoint_wellposed {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → �
       ∀ u' : GridFn d, IsAdjointSolution Ω a f h u' → u' = u := by
   have _ := hf
   exact _root_.DoubleDiv.exists_unique_adjointSolution H hd f hh
+
+/-- **The weak formulation of Theorem 3 is an ordinary integral identity.** Under `Thm3Hyp`,
+for all `u, f ∈ L¹(Ω)` and every `φ ∈ C²(ℝ^d)`, the functions `u a_{ij} ∂²_{ij} φ` and `f φ` are
+integrable on `Ω`. Hence, in `theorem3_rate`, `theorem3` and `theorem3_weak`, both sides of the
+identity in `IsWeakSolution` are Lebesgue integrals of integrable functions, and Lean's default
+value `0` for non-integrable integrands does not occur. -/
+theorem weak_pairing_integrable {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
+    (H : Thm3Hyp Ω a lam Lam) {u f : Pt d → ℝ} (hu : IntegrableOn u Ω) (hf : IntegrableOn f Ω)
+    {φ : Pt d → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    IntegrableOn (fun x => u x * ∑ i, ∑ j, a i j x * hess φ x i j) Ω ∧
+      IntegrableOn (fun x => f x * φ x) Ω := by
+  exact ⟨H.integrableOn_pairing hu hφ,
+    integrableOn_source_mul H.isOpen H.isBounded hf hφ.continuous⟩
+
+/-- **The weak formulation of Theorems 1 and 2 is an ordinary integral identity.** For a
+regularised family, every `v ∈ L¹(Ω)` and every `φ ∈ C²(ℝ^d)`, the functions `v a_{ij} ∂²_{ij} φ`
+and `f φ` are integrable on `Ω` (the matrix `a` is continuous and bounded on `Ω̄` and `f` is
+integrable, by the fields of `RegFamily`). Hence both integrals in `IsWeakSolutionD` are
+Lebesgue integrals of integrable functions in `theorem1_limit`, where the solution is in
+`L^p(Ω)`, `p > 1`, on a bounded set, and the competitors in the uniqueness clause are integrable. -/
+theorem weakD_pairing_integrable {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt d → ℝ}
+    {aε : ℝ → Fin d → Fin d → Pt d → ℝ} {f : Pt d → ℝ} {fε : ℝ → Pt d → ℝ}
+    {g : Pt d → ℝ} {gε uε : ℝ → Pt d → ℝ} {B : (Pt d → ℝ) → ℝ}
+    {Aε δg : ℝ → ℝ} {ε₀ Λ K CW : ℝ}
+    (H : RegFamily Ω p q a aε f fε g gε uε B Aε δg ε₀ Λ K CW)
+    {v : Pt d → ℝ} (hv : IntegrableOn v Ω) {φ : Pt d → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    IntegrableOn (fun x => v x * Aop a φ x) Ω ∧ IntegrableOn (fun x => f x * φ x) Ω := by
+  refine ⟨?_, integrableOn_source_mul H.isOpen H.isBounded H.f_int hφ.continuous⟩
+  exact integrableOn_pairing H.isOpen H.isBounded (fun i j => (H.a_cont i j).mono subset_closure)
+    (fun x hx i j => H.a_bound x (subset_closure hx) i j) hv hφ
 
 end Main
 

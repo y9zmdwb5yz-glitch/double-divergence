@@ -12,3 +12,4 @@ public import DoubleDiv.Theorem1Limit
 public import DoubleDiv.Theorem2
 public import DoubleDiv.Theorem3
 public import DoubleDiv.Theorem3Weak
+public import DoubleDiv.WeakForm

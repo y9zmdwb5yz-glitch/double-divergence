@@ -8,7 +8,9 @@
     "DoubleDiv.Main.theorem3",
     "DoubleDiv.Main.theorem3_weak",
     "DoubleDiv.Main.scheme_wellposed",
-    "DoubleDiv.Main.adjoint_wellposed"
+    "DoubleDiv.Main.adjoint_wellposed",
+    "DoubleDiv.Main.weak_pairing_integrable",
+    "DoubleDiv.Main.weakD_pairing_integrable"
   ],
   "definition_names": [],
   "permitted_axioms": [

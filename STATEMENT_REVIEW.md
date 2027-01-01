@@ -174,3 +174,16 @@ read as stronger than it was.
    and `scheme_wellposed`, through `Admissible`.
 
 The two rounds above have not been repeated on the changed statements.
+
+# Correction after Palomar's second automated review (1 January 2027)
+
+5. **Weak formulation in Theorem 3.** `Thm3Hyp` bounded the matrix `a` but
+   assumed no measurability. Round 2 noted this and called a non-measurable
+   `a` "harmless", and the documentation then said that the hypotheses
+   exclude Lean's default integrals. That was not justified: for a
+   non-measurable `a` the integrand `u a_ij ∂²_ij φ` need not be integrable
+   for every admissible test function, and the identity in `IsWeakSolution`
+   would then not be the usual weak formulation. `Thm3Hyp` now includes the
+   continuity of `a` in `Ω` (the paper assumes Hölder continuity), and the
+   integrability is proved in Lean as the compared theorem
+   `weak_pairing_integrable`.

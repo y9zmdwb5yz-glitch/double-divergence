@@ -26,23 +26,28 @@ Equation numbers in the docstrings refer to that manuscript.
 
 * `theorem1_grid`: first-order convergence of the regularised scheme, for fixed `ε`
   (Theorem 1, first part).
-* `theorem1_limit`: existence and uniqueness of the weak solution, the `L^{d/(d-1)}` rate and
-  locally uniform convergence `u^ε → u` (Theorem 1, second part; Theorem 2, estimate (6);
-  Proposition 7).
+* `theorem1_limit`: existence and uniqueness of the weak solution, an `L^p` estimate for
+  `u^ε - u` and locally uniform convergence `u^ε → u`, for an abstract regularised family with a
+  conjugate pair `p`, `q` (Theorem 1, second part; Theorem 2, estimate (6); Proposition 7; the
+  paper's case is `p = d/(d-1)`).
 * `scheme_wellposed`: unique solvability of the scheme for a general operator with pointwise
   coefficients (Proposition 3); the regularised scheme of Theorem 1 is the case of the
   coefficients `regCoeffs a` of a `C²` matrix `a`.
 * `adjoint_wellposed`: unique solvability of the adjoint scheme for `f ∈ L¹(Ω)` (Lemma 4).
   These two use no classical hypothesis.
-* `theorem3_rate`: the rate `h^α` for the adjoint scheme, `f ∈ L¹(Ω)` (Theorem 3, estimate (7)).
+* `weak_pairing_integrable`, `weakD_pairing_integrable`: the integrands of the two weak
+  formulations are integrable for integrable `u`, `f` and every `C²` test function, under
+  `Thm3Hyp` and for a `RegFamily` respectively.
+* `theorem3_rate`: the rate `h^α` for the adjoint scheme, `f ∈ L¹(Ω)`, with a bound `N` on the
+  test function in place of its Hölder norm (Theorem 3, estimate (7)).
 * `theorem3`: convergence against continuous test functions (Theorem 3, first assertion).
 * `theorem3_weak`: weak convergence in `L^{d/(d-1)}(Ω)` under the discrete ABP estimate, for a
   weak solution `u` assumed to lie in `L^{d/(d-1)}(Ω)` (Theorem 3, last assertion).
 
 ## Hypotheses standing for classical results
 
-The theorems are conditional on classical PDE results that are not in Mathlib. They enter only
-as explicit hypotheses:
+`theorem1_limit` and the three Theorem 3 statements depend on the following PDE inputs,
+each given as an explicit hypothesis.
 
 * `GreenIdentity Ω`: Green's identity on `Ω`;
 * the fields `direct` (solvability of the direct problem with `W^{2,d}`, ABP and trace
@@ -63,8 +68,25 @@ hypotheses (`uε_eq`, `uε_bound`). The condition `c ≤ 0` itself is a hypothes
 In Mathlib the integral of a non-integrable function and the derivative of a non-differentiable
 function are `0`. The hypotheses of the compared theorems exclude these defaults where the
 paper's objects are meant: `theorem1_grid` assumes `a ∈ C²` and `u ∈ C³`, `RegFamily` assumes
-`C²` regularised data and integrable sources, and the Theorem 3 statements and
-`adjoint_wellposed` assume `f` integrable and `u` integrable or in `L^{d/(d-1)}`.
+`C²` regularised data and integrable sources. Theorem 3 and `adjoint_wellposed` assume
+`f ∈ L¹(Ω)`. Theorem 3 also assumes a weak solution `u` in `L¹(Ω)` or `L^{d/(d-1)}(Ω)`.
+
+For the two weak formulations this is proved, not only asserted. `Thm3Hyp` contains the
+continuity of `a` in `Ω`, and `weak_pairing_integrable` shows that `u a_{ij} ∂²_{ij} φ` and `f φ`
+are integrable on `Ω` for all integrable `u`, `f` and every `C²` test function `φ`.
+In `theorem3_weak` the hypothesis `d > 1` and the finite volume of `Ω` give `u ∈ L¹(Ω)`
+from `u ∈ L^{d/(d-1)}(Ω)`. No Schauder estimate is needed for either integrability claim.
+For `RegFamily`, `weakD_pairing_integrable` proves integrability of both volume integrands.
+The predicates `IsWeakSolution` and
+`IsWeakSolutionD` by themselves, for a non-measurable `a` or a non-integrable `u`, would not
+exclude the default; the theorems never use them in that generality.
+
+The other integrals in the statements have integrable integrands for the following reasons,
+which are not separately proved as compared theorems: `u^ε`, `a^ε`, `g^ε` and the test functions
+are `C²` on `ℝ^d`, hence bounded and continuous on the bounded set `Ω` (`greenB`, `div2`,
+`lpNorm` of `u^ε` and of second derivatives); `u ∈ L^p(Ω)` with `p > 1` and `|Ω| < ∞`; in
+Theorem 3, `ψ` and `θ` are continuous and bounded on `Ω̄`, or `θ ∈ L^d(Ω)` against
+`u ∈ L^{d/(d-1)}(Ω)` and against the bounded function `pwConst`; and `f`, `f^ε` are integrable.
 -/
 
 noncomputable section
@@ -203,13 +225,19 @@ def cellAvg (Ω : Set (Pt d)) (f : Pt d → ℝ) (h : ℝ) (k : Node d) : ℝ :=
   (∫ z in cell h k, Ω.indicator f z) / h ^ d
 
 /-- Weak solution of the Dirichlet problem (1) with `g ≡ 0` (Definition 1(b)), tested against
-`C²` functions on `ℝ^d` that vanish on `∂Ω`. -/
+`C²` functions on `ℝ^d` that vanish on `∂Ω`. The identity is the usual one when both integrands
+are integrable; under `Thm3Hyp` with `u` and `f` integrable they are, by
+`Main.weak_pairing_integrable`. -/
 def IsWeakSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f u : Pt d → ℝ) : Prop :=
   ∀ φ : Pt d → ℝ, ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, φ x = 0) →
     ∫ x in Ω, u x * ∑ i, ∑ j, a i j x * hess φ x i j = ∫ x in Ω, f x * φ x
 
 /-- Standing assumptions on `Ω` and `A` in Theorem 3: Assumption A2 without the sign
-condition (10), restricted to `Ω`. -/
+condition (10), restricted to `Ω`. Of the Hölder continuity of `A` only continuity in `Ω` is
+kept here (field `cont`); the Hölder regularity enters through `SchauderEstimate`. Continuity
+and the bound `|a_{ij}| ≤ Λ`, which follows from `ell` and `diagDom`, make the integrand of the
+weak formulation integrable for every integrable `u` and every `C²` test function; see
+`Main.weak_pairing_integrable`. -/
 structure Thm3Hyp (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (lam Lam : ℝ) : Prop where
   isOpen : IsOpen Ω
   isBounded : IsBounded Ω
@@ -218,6 +246,7 @@ structure Thm3Hyp (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (lam 
   ell : ∀ x ∈ Ω, ∀ ξ : Pt d, lam * ∑ i, ξ i ^ 2 ≤ ∑ i, ∑ j, a i j x * ξ i * ξ j ∧
     ∑ i, ∑ j, a i j x * ξ i * ξ j ≤ Lam * ∑ i, ξ i ^ 2
   diagDom : ∀ x ∈ Ω, ∀ i, ∑ j ∈ univ.erase i, |a i j x| ≤ a i i x
+  cont : ∀ i j, ContinuousOn (a i j) Ω
 
 /-- The adjoint scheme (33) on the concrete grid, with homogeneous boundary data. -/
 def IsAdjointSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (h : ℝ)
@@ -258,7 +287,9 @@ open Set Filter Topology Metric MeasureTheory Bornology Finset
 open scoped ENNReal
 
 /-- Weak solution of the Dirichlet problem (1) in the sense of (11), Definition 1(b). The number
-`B φ` stands for the boundary term `∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`. -/
+`B φ` stands for the boundary term `∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`. The identity is the usual
+one when both integrands are integrable; for a `RegFamily` and integrable `u` they are, by
+`Main.weakD_pairing_integrable`. -/
 def IsWeakSolutionD (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ)
     (B : (Pt d → ℝ) → ℝ) (u : Pt d → ℝ) : Prop :=
   ∀ φ : Pt d → ℝ, ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, φ x = 0) →
@@ -287,9 +318,9 @@ def greenB (Ω : Set (Pt d)) (c : Fin d → Fin d → Pt d → ℝ) (G φ : Pt d
 
 /-- `B` is the boundary term of the Dirichlet problem with coefficients `a` and datum `g`:
 it is the limit of `greenB` along every `C²` approximation of `a` and `g` that converges
-uniformly on `∂Ω`. On a `C¹` domain this is `B φ = ∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`, because the
-surface integral depends only on the values of `a` and `g` on `∂Ω` and is continuous under
-uniform convergence there. -/
+uniformly on `∂Ω`. On a `C¹` domain the surface integral `∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}` has
+this property, by the divergence theorem; this identification is not formalized, and no surface
+integral appears in the Lean statements. -/
 def IsBoundaryTerm (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (g : Pt d → ℝ)
     (B : (Pt d → ℝ) → ℝ) : Prop :=
   ∀ (c : ℕ → Fin d → Fin d → Pt d → ℝ) (G : ℕ → Pt d → ℝ),
@@ -317,9 +348,11 @@ def regCoeffs (a : Fin d → Fin d → Pt d → ℝ) : Coeffs d where
 
 /-- Inputs for Theorems 1 and 2: one family of regularised problems, `ε ∈ (0, ε₀)`.
 `u^ε` is a classical solution of `∂²_{ij}(a^ε_{ij} u^ε) = f^ε` in `Ω`, `u^ε = g^ε` on `∂Ω`;
-`B` is the boundary term of `(a, g)`. `Aε = max [a_{ij}]_{C^α} ε^α`, `K` is the constant of
-Lemma 3, `CW` the constant in the `W^{2,d}`, ABP and trace estimates, and
-`δg = ‖g^ε - g‖_{L^∞(∂Ω)} + Aε ‖g‖_{L^∞(∂Ω)}`. -/
+`B` is the boundary term of `(a, g)`. The exponents `p`, `q` are any conjugate pair, and `Aε`,
+`δg`, `K`, `CW` are parameters, constrained only by the fields below. In the paper
+`p = d/(d-1)`, `q = d`, `Aε = max [a_{ij}]_{C^α} ε^α`, `K` is the constant of Lemma 3, `CW` the
+constant in the `W^{2,d}`, ABP and trace estimates, and
+`δg = ‖g^ε - g‖_{L^∞(∂Ω)} + Aε ‖g‖_{L^∞(∂Ω)}`; these values are not imposed here. -/
 structure RegFamily (Ω : Set (Pt d)) (p q : ℝ) (a : Fin d → Fin d → Pt d → ℝ)
     (aε : ℝ → Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (fε : ℝ → Pt d → ℝ)
     (g : Pt d → ℝ) (gε uε : ℝ → Pt d → ℝ) (B : (Pt d → ℝ) → ℝ)
@@ -368,9 +401,11 @@ def HolderBound (Ω : Set (Pt d)) (α N : ℝ) (ψ : Pt d → ℝ) : Prop :=
   0 ≤ N ∧ (∀ x ∈ closure Ω, |ψ x| ≤ N) ∧
     ∀ x ∈ closure Ω, ∀ y ∈ closure Ω, |ψ x - ψ y| ≤ N * dist x y ^ α
 
-/-- **Schauder theory for the direct problem** (Gilbarg–Trudinger Thms 3.7, 6.6, 6.14 and the
-extension Lemma 6.37): for `ψ ∈ C^α(Ω̄)` there is `φ ∈ C²(ℝ^d)` with `a_{ij} ∂²_{ij} φ = ψ` in `Ω`,
-`φ = 0` on `∂Ω`, `|Dφ| ≤ C_* ‖ψ‖_{C^α}` and `[D²φ]_{C^α(Ω)} ≤ C_* ‖ψ‖_{C^α}`. -/
+/-- **Hypothesis standing for Schauder theory for the direct problem** (in the paper:
+Gilbarg–Trudinger Thms 3.7, 6.6, 6.14 and the extension Lemma 6.37). For every `ψ` and `N` with
+`HolderBound Ω α N ψ` there is `φ ∈ C²(ℝ^d)` with `a_{ij} ∂²_{ij} φ = ψ` in `Ω`, `φ = 0` on `∂Ω`,
+`‖Dφ‖ ≤ Cs N` in `Ω` and `‖D²φ(x) - D²φ(y)‖ ≤ Cs N |x - y|^α` for `x, y ∈ Ω`. The norms are the
+operator norms for the sup norm of `ℝ^d`, and `N` plays the role of `‖ψ‖_{C^α(Ω̄)}`. -/
 def SchauderEstimate (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (α Cs : ℝ) : Prop :=
   ∀ (ψ : Pt d → ℝ) (N : ℝ), HolderBound Ω α N ψ →
     ∃ φ : Pt d → ℝ, ContDiff ℝ 2 φ ∧ (∀ x ∈ frontier Ω, φ x = 0) ∧
@@ -389,7 +424,7 @@ open Set Filter Topology Metric MeasureTheory Bornology Finset
 open scoped ENNReal
 
 /-- **Theorem 1, first part.** Let `a` (the mollified matrix `A^ε`) be `C²`, symmetric,
-diagonally dominant, with `a_{i₀i₀} ≥ λ`, `∑ ∂²_{ij} a_{ij} ≤ 0` (these are in `Admissible`) and
+diagonally dominant, with `a_{i₀i₀} ≥ λ` (`hell`), `∑ ∂²_{ij} a_{ij} ≤ 0` (in `Admissible`) and
 bounded `a`, `b = 2 div a` on `Ω`. If `u ∈ C³` solves the double-divergence equation
 `∂²_{ij}(a_{ij} u) = f` in `Ω` with `u = g` on `∂Ω`, `g ∈ C¹`, then the solution of the scheme for
 the expanded operator satisfies `|u_h - R_h u| ≤ C h` at every node, for `0 < h ≤ 1`. -/
@@ -406,13 +441,17 @@ theorem theorem1_grid {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → Fin
       ∀ k ∈ nodesF Ω h, |uh k - u (pos h k)| ≤ Cst * h := by
   sorry
 
-/-- **Theorem 1 (second part), Theorem 2 (estimate (6)) and Proposition 7.** For a regularised
-family, and under the uniform interior Hölder estimate of Proposition 1 for the `u^ε`, there is
-one function `u`, continuous in `Ω`, such that:
-* `u ∈ L^{d/(d-1)}(Ω)` is a weak solution of the Dirichlet problem with boundary term `B`;
+/-- **Theorem 1 (second part), Theorem 2 (estimate (6)) and Proposition 7**, in abstract form.
+For a regularised family `RegFamily … p q …`, with `p`, `q` any conjugate pair, and under a
+uniform Hölder bound for the `u^ε` near each compact subset of `Ω` (hypothesis `hHol`; in the
+paper it follows from Proposition 1), there is one function `u`, continuous in `Ω`, such that:
+* `u ∈ L^p(Ω)` is a weak solution of the Dirichlet problem with boundary term `B`;
 * every integrable weak solution equals `u` almost everywhere (Lemma 1);
-* `‖u^ε - u‖_{L^{d/(d-1)}(Ω)} ≤ R(ε)` (Theorem 2);
-* `u^ε → u` uniformly on every compact subset of `Ω`. -/
+* `‖u^ε - u‖_{L^p(Ω)} ≤ R(ε)`, with `R(ε) = rate …` built from the parameters `Aε`, `δg`, `K`, `CW`
+  of the family;
+* `u^ε → u` uniformly on every compact subset of `Ω`.
+The statements of the paper are the case `p = d/(d-1)`, `q = d`, with the values of `Aε`, `δg`,
+`K` given in the docstring of `RegFamily`; those values are not imposed by the hypotheses. -/
 theorem theorem1_limit {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt d → ℝ}
     {aε : ℝ → Fin d → Fin d → Pt d → ℝ} {f : Pt d → ℝ} {fε : ℝ → Pt d → ℝ}
     {g : Pt d → ℝ} {gε uε : ℝ → Pt d → ℝ} {B : (Pt d → ℝ) → ℝ}
@@ -431,8 +470,11 @@ theorem theorem1_limit {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ x ∈ Kc, |uε ε x - u x| < η := by
   sorry
 
-/-- **Theorem 3, the rate (7).** There is `C`, independent of `f`, `u`, `ψ` and `h`, such that
-`|h^d ∑_{N_h} u_h ψ - ∫_Ω u ψ| ≤ C h^α ‖f‖_{L¹(Ω)} ‖ψ‖_{C^α(Ω̄)}` for `0 < h ≤ 1`. -/
+/-- **Theorem 3, the rate (7).** There is `C`, independent of `f`, `u`, `ψ`, `N` and `h`, such
+that `|h^d ∑_{N_h} u_h ψ - ∫_Ω u ψ| ≤ C h^α ‖f‖_{L¹(Ω)} N` for `0 < h ≤ 1`, for every integrable
+`f`, every integrable weak solution `u`, and every `ψ`, `N` with `HolderBound Ω α N ψ` (that is,
+`|ψ| ≤ N` and `[ψ]_{C^α} ≤ N` on `Ω̄`, in the sup metric). Any such `N` works.
+Taking `N = ‖ψ‖∞ + [ψ]_{C^α}` gives the estimate with the usual sum norm in this metric. -/
 theorem theorem3_rate {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
     (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
     (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs) :
@@ -495,7 +537,9 @@ theorem scheme_wellposed {Ω : Set (Pt d)} (hΩb : IsBounded Ω) (C : Coeffs d)
   sorry
 
 /-- **Unique solvability of the adjoint scheme** (Lemma 4, first assertion): for `f ∈ L¹(Ω)`
-and every `h > 0`, the scheme (33) has exactly one solution. Integrability of `f` makes the cell
+and every `h > 0`, the scheme (33) has exactly one solution under `Thm3Hyp`. Its continuity
+field is shared with the convergence results. The solvability argument uses only pointwise
+coefficient conditions. Integrability of `f` makes the cell
 averages `f_h` ordinary integrals. (The hypothesis is not used by the proof: for a source that is
 not integrable on a cell, Lean's integral is `0` by convention, and the same argument gives
 unique solvability for that right-hand side; this is not a statement about the paper's scheme.) -/
@@ -504,6 +548,33 @@ theorem adjoint_wellposed {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → �
     {h : ℝ} (hh : 0 < h) :
     ∃ u : GridFn d, IsAdjointSolution Ω a f h u ∧
       ∀ u' : GridFn d, IsAdjointSolution Ω a f h u' → u' = u := by
+  sorry
+
+/-- **The weak formulation of Theorem 3 is an ordinary integral identity.** Under `Thm3Hyp`,
+for all `u, f ∈ L¹(Ω)` and every `φ ∈ C²(ℝ^d)`, the functions `u a_{ij} ∂²_{ij} φ` and `f φ` are
+integrable on `Ω`. Hence, in `theorem3_rate`, `theorem3` and `theorem3_weak`, both sides of the
+identity in `IsWeakSolution` are Lebesgue integrals of integrable functions, and Lean's default
+value `0` for non-integrable integrands does not occur. -/
+theorem weak_pairing_integrable {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
+    (H : Thm3Hyp Ω a lam Lam) {u f : Pt d → ℝ} (hu : IntegrableOn u Ω) (hf : IntegrableOn f Ω)
+    {φ : Pt d → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    IntegrableOn (fun x => u x * ∑ i, ∑ j, a i j x * hess φ x i j) Ω ∧
+      IntegrableOn (fun x => f x * φ x) Ω := by
+  sorry
+
+/-- **The weak formulation of Theorems 1 and 2 is an ordinary integral identity.** For a
+regularised family, every `v ∈ L¹(Ω)` and every `φ ∈ C²(ℝ^d)`, the functions `v a_{ij} ∂²_{ij} φ`
+and `f φ` are integrable on `Ω` (the matrix `a` is continuous and bounded on `Ω̄` and `f` is
+integrable, by the fields of `RegFamily`). Hence both integrals in `IsWeakSolutionD` are
+Lebesgue integrals of integrable functions in `theorem1_limit`, where the solution is in
+`L^p(Ω)`, `p > 1`, on a bounded set, and the competitors in the uniqueness clause are integrable. -/
+theorem weakD_pairing_integrable {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt d → ℝ}
+    {aε : ℝ → Fin d → Fin d → Pt d → ℝ} {f : Pt d → ℝ} {fε : ℝ → Pt d → ℝ}
+    {g : Pt d → ℝ} {gε uε : ℝ → Pt d → ℝ} {B : (Pt d → ℝ) → ℝ}
+    {Aε δg : ℝ → ℝ} {ε₀ Λ K CW : ℝ}
+    (H : RegFamily Ω p q a aε f fε g gε uε B Aε δg ε₀ Λ K CW)
+    {v : Pt d → ℝ} (hv : IntegrableOn v Ω) {φ : Pt d → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    IntegrableOn (fun x => v x * Aop a φ x) Ω ∧ IntegrableOn (fun x => f x * φ x) Ω := by
   sorry
 
 end Main

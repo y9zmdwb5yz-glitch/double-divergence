@@ -148,13 +148,19 @@ def cellAvg (Ω : Set (Pt d)) (f : Pt d → ℝ) (h : ℝ) (k : Node d) : ℝ :=
   (∫ z in cell h k, Ω.indicator f z) / h ^ d
 
 /-- Weak solution of the Dirichlet problem (1) with `g ≡ 0` (Definition 1(b)), tested against
-`C²` functions on `ℝ^d` that vanish on `∂Ω`. -/
+`C²` functions on `ℝ^d` that vanish on `∂Ω`. The identity is the usual one when both integrands
+are integrable; under `Thm3Hyp` with `u` and `f` integrable they are, by
+`Main.weak_pairing_integrable`. -/
 def IsWeakSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f u : Pt d → ℝ) : Prop :=
   ∀ φ : Pt d → ℝ, ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, φ x = 0) →
     ∫ x in Ω, u x * ∑ i, ∑ j, a i j x * hess φ x i j = ∫ x in Ω, f x * φ x
 
 /-- Standing assumptions on `Ω` and `A` in Theorem 3: Assumption A2 without the sign
-condition (10), restricted to `Ω`. -/
+condition (10), restricted to `Ω`. Of the Hölder continuity of `A` only continuity in `Ω` is
+kept here (field `cont`); the Hölder regularity enters through `SchauderEstimate`. Continuity
+and the bound `|a_{ij}| ≤ Λ`, which follows from `ell` and `diagDom`, make the integrand of the
+weak formulation integrable for every integrable `u` and every `C²` test function; see
+`Main.weak_pairing_integrable`. -/
 structure Thm3Hyp (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (lam Lam : ℝ) : Prop where
   isOpen : IsOpen Ω
   isBounded : IsBounded Ω
@@ -163,6 +169,7 @@ structure Thm3Hyp (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (lam 
   ell : ∀ x ∈ Ω, ∀ ξ : Pt d, lam * ∑ i, ξ i ^ 2 ≤ ∑ i, ∑ j, a i j x * ξ i * ξ j ∧
     ∑ i, ∑ j, a i j x * ξ i * ξ j ≤ Lam * ∑ i, ξ i ^ 2
   diagDom : ∀ x ∈ Ω, ∀ i, ∑ j ∈ univ.erase i, |a i j x| ≤ a i i x
+  cont : ∀ i j, ContinuousOn (a i j) Ω
 
 /-- The adjoint scheme (33) on the concrete grid, with homogeneous boundary data. -/
 def IsAdjointSolution (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (h : ℝ)
@@ -203,7 +210,9 @@ open Set Filter Topology Metric MeasureTheory Bornology Finset
 open scoped ENNReal
 
 /-- Weak solution of the Dirichlet problem (1) in the sense of (11), Definition 1(b). The number
-`B φ` stands for the boundary term `∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`. -/
+`B φ` stands for the boundary term `∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`. The identity is the usual
+one when both integrands are integrable; for a `RegFamily` and integrable `u` they are, by
+`Main.weakD_pairing_integrable`. -/
 def IsWeakSolutionD (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ)
     (B : (Pt d → ℝ) → ℝ) (u : Pt d → ℝ) : Prop :=
   ∀ φ : Pt d → ℝ, ContDiff ℝ 2 φ → (∀ x ∈ frontier Ω, φ x = 0) →
@@ -232,9 +241,9 @@ def greenB (Ω : Set (Pt d)) (c : Fin d → Fin d → Pt d → ℝ) (G φ : Pt d
 
 /-- `B` is the boundary term of the Dirichlet problem with coefficients `a` and datum `g`:
 it is the limit of `greenB` along every `C²` approximation of `a` and `g` that converges
-uniformly on `∂Ω`. On a `C¹` domain this is `B φ = ∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}`, because the
-surface integral depends only on the values of `a` and `g` on `∂Ω` and is continuous under
-uniform convergence there. -/
+uniformly on `∂Ω`. On a `C¹` domain the surface integral `∫_{∂Ω} g a_{ij} ∂_i φ ν_j dH^{d-1}` has
+this property, by the divergence theorem; this identification is not formalized, and no surface
+integral appears in the Lean statements. -/
 def IsBoundaryTerm (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (g : Pt d → ℝ)
     (B : (Pt d → ℝ) → ℝ) : Prop :=
   ∀ (c : ℕ → Fin d → Fin d → Pt d → ℝ) (G : ℕ → Pt d → ℝ),
@@ -262,9 +271,11 @@ def regCoeffs (a : Fin d → Fin d → Pt d → ℝ) : Coeffs d where
 
 /-- Inputs for Theorems 1 and 2: one family of regularised problems, `ε ∈ (0, ε₀)`.
 `u^ε` is a classical solution of `∂²_{ij}(a^ε_{ij} u^ε) = f^ε` in `Ω`, `u^ε = g^ε` on `∂Ω`;
-`B` is the boundary term of `(a, g)`. `Aε = max [a_{ij}]_{C^α} ε^α`, `K` is the constant of
-Lemma 3, `CW` the constant in the `W^{2,d}`, ABP and trace estimates, and
-`δg = ‖g^ε - g‖_{L^∞(∂Ω)} + Aε ‖g‖_{L^∞(∂Ω)}`. -/
+`B` is the boundary term of `(a, g)`. The exponents `p`, `q` are any conjugate pair, and `Aε`,
+`δg`, `K`, `CW` are parameters, constrained only by the fields below. In the paper
+`p = d/(d-1)`, `q = d`, `Aε = max [a_{ij}]_{C^α} ε^α`, `K` is the constant of Lemma 3, `CW` the
+constant in the `W^{2,d}`, ABP and trace estimates, and
+`δg = ‖g^ε - g‖_{L^∞(∂Ω)} + Aε ‖g‖_{L^∞(∂Ω)}`; these values are not imposed here. -/
 structure RegFamily (Ω : Set (Pt d)) (p q : ℝ) (a : Fin d → Fin d → Pt d → ℝ)
     (aε : ℝ → Fin d → Fin d → Pt d → ℝ) (f : Pt d → ℝ) (fε : ℝ → Pt d → ℝ)
     (g : Pt d → ℝ) (gε uε : ℝ → Pt d → ℝ) (B : (Pt d → ℝ) → ℝ)
@@ -313,9 +324,11 @@ def HolderBound (Ω : Set (Pt d)) (α N : ℝ) (ψ : Pt d → ℝ) : Prop :=
   0 ≤ N ∧ (∀ x ∈ closure Ω, |ψ x| ≤ N) ∧
     ∀ x ∈ closure Ω, ∀ y ∈ closure Ω, |ψ x - ψ y| ≤ N * dist x y ^ α
 
-/-- **Schauder theory for the direct problem** (Gilbarg–Trudinger Thms 3.7, 6.6, 6.14 and the
-extension Lemma 6.37): for `ψ ∈ C^α(Ω̄)` there is `φ ∈ C²(ℝ^d)` with `a_{ij} ∂²_{ij} φ = ψ` in `Ω`,
-`φ = 0` on `∂Ω`, `|Dφ| ≤ C_* ‖ψ‖_{C^α}` and `[D²φ]_{C^α(Ω)} ≤ C_* ‖ψ‖_{C^α}`. -/
+/-- **Hypothesis standing for Schauder theory for the direct problem** (in the paper:
+Gilbarg–Trudinger Thms 3.7, 6.6, 6.14 and the extension Lemma 6.37). For every `ψ` and `N` with
+`HolderBound Ω α N ψ` there is `φ ∈ C²(ℝ^d)` with `a_{ij} ∂²_{ij} φ = ψ` in `Ω`, `φ = 0` on `∂Ω`,
+`‖Dφ‖ ≤ Cs N` in `Ω` and `‖D²φ(x) - D²φ(y)‖ ≤ Cs N |x - y|^α` for `x, y ∈ Ω`. The norms are the
+operator norms for the sup norm of `ℝ^d`, and `N` plays the role of `‖ψ‖_{C^α(Ω̄)}`. -/
 def SchauderEstimate (Ω : Set (Pt d)) (a : Fin d → Fin d → Pt d → ℝ) (α Cs : ℝ) : Prop :=
   ∀ (ψ : Pt d → ℝ) (N : ℝ), HolderBound Ω α N ψ →
     ∃ φ : Pt d → ℝ, ContDiff ℝ 2 φ ∧ (∀ x ∈ frontier Ω, φ x = 0) ∧

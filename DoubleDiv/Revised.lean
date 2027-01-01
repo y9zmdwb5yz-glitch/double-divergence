@@ -13,16 +13,16 @@ public import DoubleDiv.Theorem3Weak
 Revised version of: E. A. Pimentel, *Numerical methods for elliptic equations in
 double-divergence form* (revision prepared after the first formalization).
 
-All results in this file are proved (no `sorry`); see `Audit.lean` for the axiom check.
+All results in this file are proved. The public statements are collected in `Solution.lean`.
 
 What is new with respect to the first formalization:
 
 * **A. The boundary term is a defined object.** `greenB` writes the boundary term of the weak
   formulation as volume integrals for `C²` data, and `IsBoundaryTerm Ω a g B` says that `B` is
   the boundary term of `(a, g)`. The functional `B` is no longer a free parameter.
-* **B. One regularised family.** `regCoeffs a` is the non-divergence operator obtained by
-  expanding `∂²_{ij}(a_{ij} u)`; `RegFamily` bundles one family `u^ε` that is used both by the grid
-  estimate and by the limit `ε → 0`.
+* **B. Regularisation.** `regCoeffs a` gives the coefficients of the expanded operator.
+  The grid estimate takes a fixed classical solution with its own `C³` and structural
+  hypotheses. The limit theorem takes a `RegFamily`, which requires only `C²` for `u^ε`.
 * **C. Theorems 1 and 2**: `theorem1_grid`, `theorem1_limit_revised`, `rate_le_paper`.
 * **D. Lemma 3** with `‖f‖_{L¹}`: `lemma3_L1`.
 * **E. Theorem 3** with `f ∈ L¹(Ω)` and the rate `h^α`: `adjoint_l1_bound_L1`,
@@ -367,7 +367,7 @@ lemma sup_lt_of_holder_of_L1 {Ω K : Set (Pt d)} {r0 C α : ℝ} (hr0 : 0 < r0) 
 /-! ### C. Theorems 1 and 2 -/
 
 /-- **Theorem 1, first part.** Let `a` (the mollified matrix `A^ε`) be `C²`, symmetric,
-diagonally dominant, with `a_{i₀i₀} ≥ λ`, `∑ ∂²_{ij} a_{ij} ≤ 0` (these are in `Admissible`) and
+diagonally dominant, with `a_{i₀i₀} ≥ λ` (`hell`), `∑ ∂²_{ij} a_{ij} ≤ 0` (in `Admissible`) and
 bounded `a`, `b = 2 div a` on `Ω`. If `u ∈ C³` solves the double-divergence equation
 `∂²_{ij}(a_{ij} u) = f` in `Ω` with `u = g` on `∂Ω`, `g ∈ C¹`, then the solution of the scheme for
 the expanded operator satisfies `|u_h - R_h u| ≤ C h` at every node, for `0 < h ≤ 1`. -/
@@ -389,9 +389,10 @@ theorem theorem1_grid {Ω : Set (Pt d)} (hΩb : IsBounded Ω) {a : Fin d → Fin
 /-- **Theorem 1 (second part), Theorem 2 (estimate (6)) and Proposition 7.** For a regularised
 family, and under the uniform interior Hölder estimate of Proposition 1 for the `u^ε`, there is
 one function `u`, continuous in `Ω`, such that:
-* `u ∈ L^{d/(d-1)}(Ω)` is a weak solution of the Dirichlet problem with boundary term `B`;
-* every integrable weak solution equals `u` almost everywhere (Lemma 1);
-* `‖u^ε - u‖_{L^{d/(d-1)}(Ω)} ≤ R(ε)` (Theorem 2);
+* `u ∈ L^p(Ω)` is a weak solution of the Dirichlet problem with boundary term `B`,
+  for the conjugate pair `p`, `q` of the family (in the paper `p = d/(d-1)` and `q = d`).
+* Every integrable weak solution equals `u` almost everywhere (Lemma 1).
+* `‖u^ε - u‖_{L^p(Ω)} ≤ R(ε)` (Theorem 2).
 * `u^ε → u` uniformly on every compact subset of `Ω`. -/
 theorem theorem1_limit_revised {Ω : Set (Pt d)} {p q : ℝ} {a : Fin d → Fin d → Pt d → ℝ}
     {aε : ℝ → Fin d → Fin d → Pt d → ℝ} {f : Pt d → ℝ} {fε : ℝ → Pt d → ℝ}
@@ -834,8 +835,8 @@ lemma source_bound {Ω : Set (Pt d)} (hΩo : IsOpen Ω) (hΩb : IsBounded Ω) {f
     _ = E * ∫ x in Ω, |f x| := by rw [hlast]
 
 set_option maxHeartbeats 1600000 in
-/-- **Theorem 3, the rate (7).** There is `C`, independent of `f`, `u`, `ψ` and `h`, such that
-`|h^d ∑_{N_h} u_h ψ - ∫_Ω u ψ| ≤ C h^α ‖f‖_{L¹(Ω)} ‖ψ‖_{C^α(Ω̄)}` for `0 < h ≤ 1`. -/
+/-- **Theorem 3, the rate (7).** There is `C`, independent of `f`, `u`, `ψ`, `N` and `h`, such that
+`|h^d ∑_{N_h} u_h ψ - ∫_Ω u ψ| ≤ C h^α ‖f‖_{L¹(Ω)} N` for `0 < h ≤ 1` and `HolderBound Ω α N ψ`. -/
 theorem theorem3_rate {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ} {lam Lam : ℝ}
     (H : Thm3Hyp Ω a lam Lam) (hd : 0 < d) {α Cs : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
     (hCs : 0 ≤ Cs) (hS : SchauderEstimate Ω a α Cs) :
@@ -1415,5 +1416,48 @@ theorem theorem3_weak_L1 {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ
   have t2 := abs_sub_le A Cc Dd
   rw [abs_sub_comm Cc Dd] at t2
   linarith
+
+/-- For continuous bounded coefficients on a bounded open set, `u c_{ij} ∂²_{ij} φ` is integrable
+for every integrable `u` and every `φ ∈ C²`. -/
+theorem integrableOn_pairing {Ω : Set (Pt d)} (hΩo : IsOpen Ω) (hΩb : IsBounded Ω)
+    {c : Fin d → Fin d → Pt d → ℝ} (hc : ∀ i j, ContinuousOn (c i j) Ω) {Λc : ℝ}
+    (hcb : ∀ x ∈ Ω, ∀ i j, |c i j x| ≤ Λc) {u : Pt d → ℝ} (hu : IntegrableOn u Ω)
+    {φ : Pt d → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    IntegrableOn (fun x => u x * ∑ i, ∑ j, c i j x * hess φ x i j) Ω := by
+  have hΩm : MeasurableSet Ω := hΩo.measurableSet
+  obtain ⟨Mh, _, hMh⟩ := exists_hess_bound hΩb hφ
+  have hcont : ContinuousOn (fun x => ∑ i, ∑ j, c i j x * hess φ x i j) Ω :=
+    continuousOn_finsetSum _ fun i _ => continuousOn_finsetSum _ fun j _ =>
+      (hc i j).mul (hess_continuous hφ i j).continuousOn
+  have h1 : IntegrableOn (fun x => (∑ i, ∑ j, c i j x * hess φ x i j) * u x) Ω := by
+    refine Integrable.bdd_mul (c := ∑ _i : Fin d, ∑ _j : Fin d, |Λc| * Mh) hu
+      (hcont.aestronglyMeasurable hΩm) ?_
+    refine ae_restrict_of_forall_mem hΩm fun x hx => ?_
+    rw [Real.norm_eq_abs]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [abs_mul]
+    exact mul_le_mul ((hcb x hx i j).trans (le_abs_self _)) (hMh x (subset_closure hx) i j)
+      (abs_nonneg _) (abs_nonneg _)
+  exact Integrable.congr h1 (Filter.Eventually.of_forall fun x => mul_comm _ _)
+
+/-- On a bounded open set, `f φ` is integrable for integrable `f` and continuous `φ`. -/
+theorem integrableOn_source_mul {Ω : Set (Pt d)} (hΩo : IsOpen Ω) (hΩb : IsBounded Ω)
+    {f : Pt d → ℝ} (hf : IntegrableOn f Ω) {φ : Pt d → ℝ} (hφ : Continuous φ) :
+    IntegrableOn (fun x => f x * φ x) Ω := by
+  obtain ⟨M, hM⟩ := hΩb.isCompact_closure.exists_bound_of_continuousOn hφ.continuousOn
+  have h1 : IntegrableOn (fun x => φ x * f x) Ω := by
+    refine Integrable.bdd_mul (c := M) hf hφ.aestronglyMeasurable ?_
+    exact ae_restrict_of_forall_mem hΩo.measurableSet fun x hx => hM x (subset_closure hx)
+  exact Integrable.congr h1 (Filter.Eventually.of_forall fun x => mul_comm _ _)
+
+/-- Under `Thm3Hyp`, the integrand `u a_{ij} ∂²_{ij} φ` of the weak formulation is integrable on
+`Ω` for every integrable `u` and every `φ ∈ C²`. -/
+theorem Thm3Hyp.integrableOn_pairing {Ω : Set (Pt d)} {a : Fin d → Fin d → Pt d → ℝ}
+    {lam Lam : ℝ} (H : Thm3Hyp Ω a lam Lam) {u : Pt d → ℝ} (hu : IntegrableOn u Ω)
+    {φ : Pt d → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    IntegrableOn (fun x => u x * ∑ i, ∑ j, a i j x * hess φ x i j) Ω :=
+  DoubleDiv.integrableOn_pairing H.isOpen H.isBounded H.cont
+    (fun x hx i j => H.abs_le hx i j) hu hφ
 
 end DoubleDiv
